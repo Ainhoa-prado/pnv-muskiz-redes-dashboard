@@ -76,6 +76,7 @@ def cargar():
     d["diario"]["fecha"] = pd.to_datetime(d["diario"]["fecha"])
     # Contenido: Instagram sale de la exportación de Meta (ID real); Facebook, del informe previo.
     i = d["contenido_ig"].copy()
+    i = i[i["copia_de_publicacion_compartida"] != "sí"]   # ya cuentan dentro de la fila compartida de Facebook
     suma = ["me_gusta", "comentarios", "compartidos", "guardados", "respuestas"]
     ig = pd.DataFrame({
         "id": i["id_publicacion"], "fecha": i["fecha_meta"], "mes": i["mes"],

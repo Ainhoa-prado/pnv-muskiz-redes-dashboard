@@ -41,13 +41,16 @@ diario = diario.reset_index()
 h = pd.read_csv(U + "Contenido/Dec-31-2025_Dec-09-2026_1172468591852708.csv", encoding="utf-8-sig")
 p = pd.read_csv(U + "Contenido/Dec-31-2025_Dec-09-2026_4635248986750152.csv", encoding="utf-8-sig")
 m = pd.concat([h, p], ignore_index=True)
-m["dt"] = pd.to_datetime(m["Hora de publicación"], format="%m/%d/%Y %H:%M")
+m["dt_pacifico"] = pd.to_datetime(m["Hora de publicación"], format="%m/%d/%Y %H:%M")
+# Las fechas de Meta están en hora del Pacífico; el informe trabaja en hora de Madrid.
+m["dt"] = m["dt_pacifico"].dt.tz_localize("America/Los_Angeles", ambiguous="NaT", nonexistent="shift_forward").dt.tz_convert("Europe/Madrid").dt.tz_localize(None)
 fmt = {"Historia de Instagram": "Historia", "Secuencia de Instagram": "Secuencia",
        "Reel de Instagram": "Reel", "Imagen de Instagram": "Foto"}
 ci = pd.DataFrame({
  "id_publicacion": m["identificador de la publicación"].astype("int64").astype(str),
  "fecha_meta": m.dt.dt.strftime("%Y-%m-%d"),
  "hora_meta": m.dt.dt.strftime("%H:%M"),
+ "fecha_pacifico_original": m.dt_pacifico.dt.strftime("%Y-%m-%d %H:%M"),
  "mes": m.dt.dt.strftime("%Y-%m"),
  "formato": m["Tipo de publicación"].map(fmt),
  "cuenta": m["Nombre de usuario de la cuenta"],
@@ -62,6 +65,17 @@ ci = pd.DataFrame({
  "toques_stickers": m["Toques en stickers"], "seguidores_ganados": m["Seguidores"],
  "origen": EXP,
 })
+# Publicaciones compartidas en Instagram y Facebook: en contenido_fb la fila lleva las visualizaciones
+# de las dos redes sumadas (comprobado: vis_fb + vis_ig de cruzadas.csv = visualizaciones de esa fila).
+# La copia de Instagram de cada una se marca para no contarla dos veces.
+cr = pd.read_csv(PREV + "cruzadas.csv")
+ci["copia_de_publicacion_compartida"] = "no"
+for _, r in cr.iterrows():
+    cand = ci[(ci.formato != "Historia") & (ci.visualizaciones == r.vis_ig) & (ci.copia_de_publicacion_compartida == "no")]
+    cand = cand[(pd.to_datetime(cand.fecha_meta) - pd.Timestamp(r.fecha)).abs() <= pd.Timedelta(days=45)]
+    if len(cand) >= 1:
+        ci.loc[cand.index[0], "copia_de_publicacion_compartida"] = "sí"
+print("copias IG de publicaciones compartidas:", (ci.copia_de_publicacion_compartida == "sí").sum(), "de", len(cr))
 ci = ci.sort_values(["fecha_meta", "hora_meta"], ascending=False).reset_index(drop=True)
 
 # ---------- CONTENIDO previo (IG y FB) ----------
