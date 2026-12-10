@@ -727,6 +727,32 @@ def audiencia_vista():
                                    RED_N[red], 70 + 52 * len(x)), width="stretch", config={"displayModeBar": False}, key=f"ciudad_{red}")
     st.caption("Porcentaje de seguidores de cada red. Meta solo da las ciudades principales.")
 
+    # 3b · Mapa con columnas
+    COORD = {"Muskiz": (43.3167, -3.1000), "Bilbao": (43.2630, -2.9350), "Vitoria-Gasteiz": (42.8467, -2.6716),
+             "Santurtzi": (43.3283, -3.0322), "Barakaldo": (43.2956, -2.9856), "Ortuella": (43.3128, -3.0592),
+             "Portugalete": (43.3206, -3.0197), "Basauri": (43.2400, -2.8883), "Eibar": (43.1842, -2.4730),
+             "Galdakao": (43.2306, -2.8417), "Gallarta": (43.3118, -3.0711), "Castro Urdiales": (43.3833, -3.2167),
+             "Sestao": (43.3086, -3.0069)}
+    import pydeck as pdk
+    st.markdown("**Mapa de seguidores por ciudad**")
+    red_mapa = st.segmented_control("Red del mapa", ["Instagram", "Facebook"], default="Instagram", key="mapa_red", label_visibility="collapsed") or "Instagram"
+    rm = "IG" if red_mapa == "Instagram" else "FB"
+    m = ci[(ci["red"] == rm) & ci["categoria"].isin(COORD)].copy()
+    m["lat"] = m["categoria"].map(lambda c: COORD[c][0]); m["lon"] = m["categoria"].map(lambda c: COORD[c][1])
+    m["pct"] = m["valor"]; m["etiqueta"] = m.apply(lambda r: f"{r['categoria']} {r['valor']:.0f} %", axis=1)
+    color = [46, 139, 94, 210] if rm == "IG" else [79, 134, 198, 210]
+    capa = pdk.Layer("ColumnLayer", data=m, get_position=["lon", "lat"], get_elevation="pct", elevation_scale=1100,
+                     radius=800, get_fill_color=color, pickable=True, auto_highlight=True)
+    texto = pdk.Layer("TextLayer", data=m[m["pct"] >= 5], get_position=["lon", "lat"], get_text="etiqueta", get_size=15,
+                      get_color=[27, 42, 74, 255], get_alignment_baseline="'bottom'", get_pixel_offset=[0, -14])
+    vista = pdk.ViewState(latitude=43.12, longitude=-2.9, zoom=8.9, pitch=40, bearing=0)
+    with st.container(border=True):
+        st.pydeck_chart(pdk.Deck(layers=[capa, texto], initial_view_state=vista, map_style="light",
+                                 tooltip={"text": "{categoria}: {pct} % de los seguidores"}), height=520)
+    fuera = ci[(ci["red"] == rm) & ~ci["categoria"].isin(COORD)]
+    st.caption("Altura de cada columna: porcentaje de seguidores de la red en esa ciudad." +
+               (" No salen en el mapa: " + ", ".join(f"{c} ({v:.0f} %)" for c, v in zip(fuera["categoria"], fuera["valor"])) + "." if len(fuera) else ""))
+
     # 4 · Crecimiento
     st.subheader("¿Cuánto crecemos?")
     ganados, perdidos = sf["fb_altas"].sum(), sf["fb_bajas"].sum()
