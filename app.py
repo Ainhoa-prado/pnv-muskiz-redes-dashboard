@@ -16,11 +16,12 @@ IG_L, FB_L = "#A9D6BF", "#B9D0EA"
 UP, DOWN, NAVY, GREY = "#6BA43A", "#D9534F", "#1B2A4A", "#6E7A8C"
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov"]
 
-st.set_page_config(page_title="Redes PNV Muskiz", page_icon="📊", layout="wide")
+st.set_page_config(page_title="Redes PNV Muskiz", layout="wide")
 st.markdown(
     f"""<style>
     [data-testid="stApp"] {{ background: #F3F6F9; }}
     .block-container {{ max-width: 1200px; padding-top: 4.5rem; }}
+    [data-testid="stVerticalBlockBorderWrapper"] {{ background: #fff; }}
     h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.01em; }}
     [data-testid="stHeaderActionElements"] {{ display: none; }}
     [data-testid="stVerticalBlockBorderWrapper"] {{ background:#FFFFFF; border:1px solid #E3E8EE;
@@ -255,7 +256,7 @@ def delta_txt(v, prev, mes_prev):
     return f"<span style='color:{col};font-weight:600'>{'▲' if d > 0 else '▼' if d < 0 else '•'} {d:+.0%}</span> vs {mes_prev}"
 
 
-def portada():
+def inicio():
     meses = sorted(mens["mes"].unique())
     mes, prev_m = meses[-1], meses[-2]
     ig_r, fb_r = serie("IG", "alcance_mes"), serie("FB", "alcance_mes")
@@ -280,21 +281,21 @@ def portada():
     for c, t in zip(cols, tiles):
         c.markdown(t, unsafe_allow_html=True)
     st.write("")
-    izq, der = st.columns([3, 2])
-    with izq:
-        with st.container(border=True):
-            st.markdown("<div class='tarjeta-nav'>El mes en una frase<small>Se calcula con los datos de cada mes</small></div>", unsafe_allow_html=True)
-            titular_vista(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r, mes)}.<br>"
-                          f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r, mes)}.")
-    with der:
-        with st.container(border=True):
-            st.markdown("<div class='tarjeta-nav'>Alcance en el año<small>Instagram y Facebook, cada uno con su escala</small></div>", unsafe_allow_html=True)
-            c1, c2 = st.columns(2)
-            for c_, s_, col_, k_ in ((c1, ig_r, IG, "p_ig"), (c2, fb_r, FB, "p_fb")):
-                f_ = grafico_serie(s_, col_, 110, resaltar=mes)
-                f_.update_xaxes(showticklabels=False)
-                f_.update_layout(margin=dict(l=4, r=36, t=6, b=0))
-                c_.plotly_chart(f_, width="stretch", config={"displayModeBar": False}, key=k_)
+    with st.container(border=True):
+        st.markdown("<div class='tarjeta-nav'>El mes en una frase<small>Se calcula con los datos de cada mes</small></div>", unsafe_allow_html=True)
+        titular_vista(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r, mes)}.<br>"
+                      f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r, mes)}.")
+    st.subheader("Alcance mes a mes")
+    c1, c2 = st.columns(2)
+    for c_, s_, col_, claro_, tit_, k_ in ((c1, ig_r, IG, IG_CLARO, "Instagram · cuentas alcanzadas", "i_ig"),
+                                           (c2, fb_r, FB, FB_CLARO, "Facebook · espectadores", "i_fb")):
+        with c_:
+            with st.container(border=True):
+                rotulo(tit_, col_)
+                st.plotly_chart(grafico_barras(s_, col_, claro_, 340, resaltar=mes), width="stretch",
+                                config={"displayModeBar": False}, key=k_)
+                st.caption(f"Línea punteada: mes típico ({fmt_n(s_.median())}).")
+    st.caption("Barra en color pleno: el último mes. Cuentas alcanzadas (Instagram) y espectadores (Facebook) no son la misma métrica y no se suman.")
     st.subheader("Explorar")
     accesos = [("estado", "grafico", "Estado del mes", "¿Cómo vamos este mes?"),
                ("tendencia", "ojo", "Tendencia", "¿Es normal lo que pasó?"),
@@ -304,8 +305,7 @@ def portada():
     cols = st.columns(len(accesos))
     for c, (clave, ico, tit, preg) in zip(cols, accesos):
         with c.container(border=True):
-            st.markdown(f"<div class='ico' style='background:{NAVY};margin-bottom:10px'>{ICONOS[ico]}</div>"
-                        f"<div class='tarjeta-nav'>{tit}<small>{preg}</small></div>", unsafe_allow_html=True)
+            st.markdown(f"<div class='tarjeta-nav'>{tit}<small>{preg}</small></div>", unsafe_allow_html=True)
             if clave in PAGES:
                 st.page_link(PAGES[clave], label="Abrir →")
 
@@ -402,44 +402,73 @@ def grafico_serie(s, color, alto=190, resaltar=None):
     return fig
 
 
+IG_CLARO, FB_CLARO = "#A9D6BF", "#B9D0EA"
+
+
+def grafico_barras(s, color, claro, alto=360, resaltar=None, con_signo=False):
+    """Barras mensuales: valor sobre cada barra, último mes en color pleno y línea del mes típico."""
+    xs = [nombre_mes(m) for m in s.index]
+    med = float(s.median())
+    colores = [(DOWN if (con_signo and v < 0) else color) if (resaltar is None or m == resaltar)
+               else (("#EAB5B3" if (con_signo and v < 0) else claro)) for m, v in zip(s.index, s.values)]
+    fig = go.Figure(go.Bar(x=xs, y=s.values, marker=dict(color=colores), text=[fmt_n(v) if not con_signo else f"{v:+.0f}" if v else "0" for v in s.values],
+                           textposition="outside", textfont=dict(size=12, color=NAVY), cliponaxis=False,
+                           hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False))
+    fig.add_hline(y=med, line=dict(color="#8793A3", width=1.2, dash="dot"))
+    top, low = float(max(s.max(), 1)), float(min(s.min(), 0))
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+    fig.update_yaxes(gridcolor="#E7EBF0", zeroline=False, tickfont=dict(size=11, color="#8A94A3"), fixedrange=True,
+                     tickformat=",.0f", range=[low * 1.9 if low < 0 else 0, top * 1.16])
+    fig.update_layout(height=alto, margin=dict(l=4, r=8, t=14, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                      bargap=0.28, font=dict(color=GREY), separators=",.")
+    return fig
+
+
 def rotulo(txt, color):
     st.markdown(f"<div style='font-weight:600;color:{color};margin:6px 0 -4px'>{txt}</div>", unsafe_allow_html=True)
 
 
 def tendencia():
     st.title("Tendencia del año")
-    st.caption("Cada gráfico tiene su propia escala. Banda gris: rango habitual (percentiles 25 a 75 de los 11 meses). "
-               "Línea punteada: mes típico. El punto marca el último mes.")
+    st.caption("Barra en color pleno: el último mes. Línea punteada: el mes típico (la mediana de los 11 meses). "
+               "Cada gráfico tiene su propia escala.")
     fb_net = D["seguidores_fb"].set_index("mes")["fb_netos"].astype(float)
-    filas = [
-        ("¿A cuánta gente llegamos?", serie("IG", "alcance_mes"), "Instagram · cuentas alcanzadas",
-         serie("FB", "alcance_mes"), "Facebook · espectadores"),
-        ("¿Cómo reaccionan?", serie("IG", "interacciones"), "Instagram · interacciones",
-         serie("FB", "interacciones"), "Facebook · interacciones"),
-        ("¿Crece la audiencia?", serie("IG", "seguidores_nuevos"), "Instagram · seguidores nuevos",
-         fb_net, "Facebook · seguidores netos (altas menos bajas)"),
-    ]
-    for titulo, si, ti, sf, tf in filas:
-        st.subheader(titulo)
+    pares = {
+        "Alcance": [(serie("IG", "alcance_mes"), "Instagram · cuentas alcanzadas", IG, IG_CLARO, False),
+                    (serie("FB", "alcance_mes"), "Facebook · espectadores", FB, FB_CLARO, False)],
+        "Reacciones": [(serie("IG", "interacciones"), "Instagram · interacciones", IG, IG_CLARO, False),
+                       (serie("FB", "interacciones"), "Facebook · interacciones", FB, FB_CLARO, False)],
+        "Seguidores": [(serie("IG", "seguidores_nuevos"), "Instagram · seguidores nuevos", IG, IG_CLARO, False),
+                       (fb_net, "Facebook · seguidores netos (altas menos bajas)", FB, FB_CLARO, True)],
+    }
+    t1, t2, t3, t4 = st.tabs(["Alcance", "Reacciones", "Seguidores", "Otros indicadores"])
+    def dibujar(pareja, clave):
         c1, c2 = st.columns(2)
-        with c1:
-            rotulo(ti, IG)
-            st.plotly_chart(grafico_serie(si, IG, resaltar=ultimo), width="stretch", config={"displayModeBar": False})
-        with c2:
-            rotulo(tf, FB)
-            st.plotly_chart(grafico_serie(sf, FB, resaltar=ultimo), width="stretch", config={"displayModeBar": False})
-    leerlo("cuentas alcanzadas (Instagram) y espectadores (Facebook) no son la misma métrica y no se suman entre meses ni entre redes. "
-           "Mayo y julio de Facebook son cifras que Meta muestra redondeadas. Meta no da las bajas de Instagram.")
-    st.subheader("Más indicadores · visualizaciones, visitas y clics")
-    with st.container():
-        for campo, nombre in (("visualizaciones", "Visualizaciones"), ("visitas", "Visitas al perfil"), ("clics_enlace", "Clics en el enlace")):
-            c1, c2 = st.columns(2)
-            with c1:
-                rotulo(f"Instagram · {nombre.lower()}", IG)
-                st.plotly_chart(grafico_serie(serie("IG", campo), IG, 150), width="stretch", config={"displayModeBar": False}, key=f"ig_{campo}")
-            with c2:
-                rotulo(f"Facebook · {nombre.lower()}", FB)
-                st.plotly_chart(grafico_serie(serie("FB", campo), FB, 150), width="stretch", config={"displayModeBar": False}, key=f"fb_{campo}")
+        for c, (sr, tit, col, claro, signo), k in zip((c1, c2), pareja, ("ig", "fb")):
+            with c:
+                with st.container(border=True):
+                    rotulo(tit, col)
+                    st.plotly_chart(grafico_barras(sr, col, claro, 380, resaltar=ultimo, con_signo=signo),
+                                    width="stretch", config={"displayModeBar": False}, key=f"t_{clave}_{k}")
+                    st.caption(f"Línea punteada: mes típico ({fmt_n(sr.median())}).")
+    with t1:
+        titular_vista("¿A cuánta gente llegamos cada mes?")
+        dibujar(pares["Alcance"], "alc")
+        leerlo("cuentas alcanzadas (Instagram) y espectadores (Facebook) no son la misma métrica y no se suman entre meses ni entre redes. "
+               "Mayo y julio de Facebook son cifras que Meta muestra redondeadas.")
+    with t2:
+        titular_vista("¿Cómo reaccionan cuando nos ven?")
+        dibujar(pares["Reacciones"], "rea")
+    with t3:
+        titular_vista("¿Crece la audiencia?")
+        dibujar(pares["Seguidores"], "seg")
+        leerlo("Meta no da las bajas de Instagram, así que ahí solo se ven los seguidores nuevos. En Facebook, las barras rojas son meses con más bajas que altas.")
+    with t4:
+        campo_sel = st.segmented_control("Indicador", ["Visualizaciones", "Visitas al perfil", "Clics en el enlace"],
+                                        default="Visualizaciones", label_visibility="collapsed") or "Visualizaciones"
+        campo = {"Visualizaciones": "visualizaciones", "Visitas al perfil": "visitas", "Clics en el enlace": "clics_enlace"}[campo_sel]
+        dibujar([(serie("IG", campo), f"Instagram · {campo_sel.lower()}", IG, IG_CLARO, False),
+                 (serie("FB", campo), f"Facebook · {campo_sel.lower()}", FB, FB_CLARO, False)], f"otros_{campo}")
 
 
 def ritmo():
@@ -685,7 +714,7 @@ def audiencia_vista():
 
 
 PAGES.update({
-    "portada": st.Page(portada, title="Portada", url_path="portada", default=True),
+    "inicio": st.Page(inicio, title="Inicio", url_path="inicio", default=True),
     "estado": st.Page(estado_mes, title="Estado del mes", url_path="estado"),
     "tendencia": st.Page(tendencia, title="Tendencia", url_path="tendencia"),
     "ritmo": st.Page(ritmo, title="Ritmo", url_path="ritmo"),
