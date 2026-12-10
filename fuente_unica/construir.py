@@ -113,6 +113,9 @@ while i < len(blk):
         i += 2; continue
     i += 1
 ad = pd.DataFrame(rows, columns=["red", "dimension", "categoria", "valor"])
+NOMBRES = {"Musques": "Muskiz", "Santurce-Antiguo": "Santurtzi", "Baracaldo": "Barakaldo",
+           "Galdácano": "Galdakao", "Éibar": "Eibar"}
+ad["categoria"] = ad["categoria"].replace(NOMBRES)
 sx = ad[ad.dimension.str.startswith("Edad y sexo")].groupby(["red", "dimension"]).valor.sum().reset_index()
 tot = sx.groupby("red").valor.transform("sum")
 sx["categoria"] = sx.dimension.str.split("· ").str[1]; sx["valor"] = (sx.valor / tot * 100).round(1); sx["dimension"] = "Sexo"

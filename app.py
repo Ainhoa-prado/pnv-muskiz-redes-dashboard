@@ -10,7 +10,7 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
-DATA = Path(__file__).parent / "data"
+DATA = Path(__file__).parent / "fuente_unica" / "csv"   # fuente única (informe previo + exportaciones de Meta)
 IG, FB = "#2E8B5E", "#4F86C6"
 IG_L, FB_L = "#A9D6BF", "#B9D0EA"
 UP, DOWN, NAVY, GREY = "#6BA43A", "#D9534F", "#1B2A4A", "#6E7A8C"
@@ -70,12 +70,29 @@ st.markdown(
 
 @st.cache_data
 def cargar():
-    d = {f.stem: pd.read_csv(f) for f in DATA.glob("*.csv")}
+    d = {f.stem: pd.read_csv(f, dtype={"id_publicacion": str}) for f in DATA.glob("*.csv")}
+    d["seguidores_ig"] = d.pop("seguidores_ig_puntos")
+    d["seguidores_fb"] = d.pop("seguidores_fb_mensual")
     d["diario"]["fecha"] = pd.to_datetime(d["diario"]["fecha"])
-    c = d["contenido"]
+    # Contenido: Instagram sale de la exportación de Meta (ID real); Facebook, del informe previo.
+    i = d["contenido_ig"].copy()
+    suma = ["me_gusta", "comentarios", "compartidos", "guardados", "respuestas"]
+    ig = pd.DataFrame({
+        "id": i["id_publicacion"], "fecha": i["fecha_meta"], "mes": i["mes"],
+        "lugar": i["formato"].map(lambda f: "Historia" if f == "Historia" else "Muro"),
+        "formato": i["formato"], "red_medida": "IG", "cruzada": "no",
+        "autoria": i["cuenta"].map(lambda c: "Propia" if c == "eajpnvmuskiz" else "Colaboración"),
+        "cuenta": i["cuenta"],
+        "titulo": i["titulo"].fillna("").replace("", "Esta publicación no tiene texto"),
+        "visualizaciones": i["visualizaciones"], "alcance": i["alcance"], "espectadores": float("nan"),
+        "interacciones": i[suma].fillna(0).sum(axis=1), "compartidos": i["compartidos"],
+        "seguidores": i["seguidores_ganados"],
+    })
+    c = pd.concat([ig, d["contenido_fb"].drop(columns=["origen"], errors="ignore")], ignore_index=True)
     c["fecha"] = pd.to_datetime(c["fecha"])
     for col in ("visualizaciones", "espectadores", "interacciones"):
         c[col] = pd.to_numeric(c[col], errors="coerce")
+    d["contenido"] = c
     d["cruzadas"]["fecha"] = pd.to_datetime(d["cruzadas"]["fecha"])
     return d
 
@@ -535,7 +552,8 @@ def contenido_vista():
     st.plotly_chart(barras(etiquetas, g["median"].values, colores, [fmt_n(v) for v in g["median"]],
                            f"{unidad.capitalize()} de una publicación habitual, por formato"), width="stretch", config={"displayModeBar": False})
     st.caption("Entre paréntesis, el número de publicaciones de cada formato. Verde: Instagram. Azul: Facebook. "
-               "«Habitual» es el valor central: la mitad de las publicaciones consigue más y la otra mitad menos.")
+               "«Habitual» es el valor central: la mitad de las publicaciones consigue más y la otra mitad menos."
+               + (" En Instagram, las reacciones suman me gusta, comentarios, compartidos, guardados y respuestas a historias." if col == "interacciones" else ""))
     if len(hist):
         st.markdown(f"<div class='nota'>Las historias de Instagram son <b>{len(hist)} de las {n_total} publicaciones ({len(hist) / n_total:.0%})</b>, "
                     f"pero cada una se ve unas {fmt_n(hist['visualizaciones'].median())} veces.</div>", unsafe_allow_html=True)
@@ -672,4 +690,4 @@ PAGES.update({
 })
 pg = st.navigation(list(PAGES.values()), position="top")
 pg.run()
-st.caption("Fuente: Meta Business Suite, solo lectura. Datos hasta el 30 de noviembre de 2026 (audiencia a 10 de diciembre).")
+st.caption("Fuente: Meta Business Suite, solo lectura. Resúmenes mensuales hasta el 30 de noviembre de 2026; actividad diaria y contenido hasta el 10 de diciembre (día parcial); audiencia a 10 de diciembre.")
