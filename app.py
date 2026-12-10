@@ -21,20 +21,34 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "
 st.set_page_config(page_title="Redes PNV Muskiz", layout="wide")
 st.markdown(
     f"""<style>
-    [data-testid="stApp"] {{ background: #F3F6F9; }}
+    [data-testid="stApp"] {{ background:
+        radial-gradient(1000px 520px at 6% -8%, rgba(46,139,94,.075), transparent 62%),
+        radial-gradient(900px 480px at 100% -4%, rgba(79,134,198,.09), transparent 60%),
+        radial-gradient(700px 400px at 50% 110%, rgba(226,166,58,.06), transparent 60%),
+        linear-gradient(180deg, #F5F7FA 0%, #ECF0F5 100%); background-attachment: fixed; }}
+    [data-testid="stHeader"] {{ background: rgba(245,247,250,.72); backdrop-filter: none; border-bottom: 1px solid rgba(27,42,74,.06); }}
     .block-container {{ max-width: 1480px; padding-top: 4rem; }}
-    [data-testid="stVerticalBlockBorderWrapper"] {{ background: #fff; }}
-    h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.01em; }}
+    h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.015em; font-weight: 600; line-height: 1.2; }}
+    h1 {{ font-size: 2.1rem; letter-spacing: -0.02em; margin-bottom: .15rem; }}
+    h2, h3 {{ font-size: 1.2rem; margin-top: 1.4rem; }}
+    [data-testid="stCaptionContainer"] {{ color: #6B778A; font-size: .875rem; line-height: 1.5; }}
+    [data-testid="stMetricValue"], [data-testid="stDataFrame"], .tile-n {{ font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }}
+    [data-testid="stMetricValue"] {{ font-weight: 500; letter-spacing: -0.02em; }}
+    [data-testid="stMetricLabel"] {{ color: #5B677A; font-weight: 500; }}
     [data-testid="stHeaderActionElements"] {{ display: none; }}
-    [data-testid="stVerticalBlockBorderWrapper"] {{ background:#FFFFFF; border:1px solid #E3E8EE;
-        border-radius: 14px; box-shadow: 0 1px 2px rgba(27,42,74,.04), 0 6px 18px rgba(27,42,74,.05); }}
-    div[data-testid="stMetric"] {{ border-radius: 8px; }}
-    .nota {{ background:#FFFFFF; border:1px solid #E3E8EE; border-left:3px solid #E2A63A; padding:8px 12px;
-        font-size:0.9rem; border-radius:8px; }}
-    .titular {{ font-size:1.15rem; line-height:1.5; color:{NAVY}; margin:0.2rem 0 1.2rem; }}
+    [data-testid="stVerticalBlockBorderWrapper"] {{ background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFD 100%);
+        border: 1px solid rgba(27,42,74,.075); border-radius: 16px;
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 1px rgba(27,42,74,.035),
+                    0 4px 12px -2px rgba(27,42,74,.045), 0 20px 36px -16px rgba(27,42,74,.07); }}
+    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlockBorderWrapper"] {{ box-shadow: none; background: transparent; border-radius: 12px; }}
+    .nota {{ background: linear-gradient(90deg, rgba(226,166,58,.10), rgba(226,166,58,.02) 60%); border:0; border-left:3px solid #D9A23C;
+        padding:10px 14px; font-size:0.95rem; border-radius:4px 10px 10px 4px; color:{NAVY}; }}
+    .titular {{ font-size:1.3rem; line-height:1.45; color:{NAVY}; margin:0.3rem 0 1.4rem; max-width:64ch; font-weight:500; letter-spacing:-0.01em; }}
+    .titular b {{ font-weight:600; }}
     .titular b.ig {{ color:{IG}; }} .titular b.fb {{ color:{FB}; }}
-    .aviso {{ background:#FFFFFF; border:1px solid #E3E8EE; border-left:3px solid #E2A63A; border-radius:8px;
-        padding:10px 14px; margin-bottom:8px; color:{NAVY}; font-size:0.95rem; }}
+    .aviso {{ background: linear-gradient(90deg, rgba(226,166,58,.10), rgba(255,255,255,.9) 55%); border:1px solid rgba(27,42,74,.07);
+        border-left:3px solid #D9A23C; border-radius:4px 12px 12px 4px; padding:11px 16px; margin-bottom:8px; color:{NAVY}; font-size:0.95rem;
+        box-shadow: 0 1px 1px rgba(27,42,74,.03), 0 8px 18px -10px rgba(27,42,74,.06); }}
     .rango {{ font-size:0.78rem; color:{GREY}; margin:-6px 0 14px; }}
     .banner {{ position:relative; overflow:hidden; border-radius:18px; padding:34px 38px; margin-bottom:22px; color:#fff;
         background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 1.5px) 0 0/18px 18px,
@@ -46,25 +60,25 @@ st.markdown(
         background: rgba(255,255,255,.06); }}
     .banner .fila {{ position:relative; z-index:1; display:flex; align-items:center; gap:22px; }}
     .logo {{ width:64px; height:64px; border-radius:50%; background:#E2A63A; color:{NAVY}; display:flex; align-items:center;
-        justify-content:center; font-weight:800; font-size:1.15rem; letter-spacing:.02em; box-shadow:0 0 0 6px rgba(226,166,58,.25); }}
-    .banner h1 {{ color:#fff; font-size:2.15rem; margin:0; line-height:1.1; padding:0; }}
+        justify-content:center; font-weight:600; font-size:1.15rem; letter-spacing:.02em; box-shadow:0 0 0 6px rgba(226,166,58,.25); }}
+    .banner h1 {{ color:#fff; font-weight:600; font-size:2.15rem; margin:0; line-height:1.1; padding:0; }}
     .banner .sub {{ color:#C9D3E3; font-size:1rem; margin-top:6px; }}
     .banner .fecha {{ margin-left:auto; text-align:right; }}
     .chip {{ display:inline-block; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:5px 14px; font-size:.85rem; color:#fff; }}
-    .chip.ambar {{ background:#E2A63A; border-color:#E2A63A; color:{NAVY}; font-weight:700; }}
+    .chip.ambar {{ background:#E2A63A; border-color:#E2A63A; color:{NAVY}; font-weight:600; }}
     @media (max-width: 640px) {{ .banner {{ padding:24px 20px; }} .banner .fila {{ flex-wrap:wrap; gap:14px; }}
         .banner .fecha {{ margin-left:0; text-align:left; }} .banner h1 {{ font-size:1.6rem; }} }}
     .logo {{ flex:none; }}
-    .tile {{ background:#fff; border-radius:14px; overflow:hidden; border:1px solid #E3E8EE;
-        box-shadow: 0 1px 2px rgba(27,42,74,.04), 0 6px 18px rgba(27,42,74,.06); height:100%; }}
+    .tile {{ background: linear-gradient(180deg,#fff,#FBFCFD); border-radius:16px; overflow:hidden; border:1px solid rgba(27,42,74,.075);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 1px rgba(27,42,74,.035), 0 4px 12px -2px rgba(27,42,74,.045), 0 20px 36px -16px rgba(27,42,74,.07); height:100%; }}
     .tile-h {{ background:{NAVY}; color:#fff; font-size:.8rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:11px 16px; }}
     .tile-h.ig {{ border-bottom:3px solid {IG}; }} .tile-h.fb {{ border-bottom:3px solid {FB}; }}
     .tile-b {{ display:flex; align-items:center; justify-content:space-between; padding:16px; gap:10px; }}
-    .tile-n {{ font-size:2.1rem; font-weight:700; color:{NAVY}; line-height:1.1; font-variant-numeric: tabular-nums; }}
+    .tile-n {{ font-size:2.1rem; font-weight:600; color:{NAVY}; line-height:1.1; font-variant-numeric: tabular-nums; }}
     .tile-d {{ font-size:.85rem; margin-top:6px; color:{GREY}; }}
     .ico {{ width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }}
     .ico svg {{ width:24px; height:24px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
-    .tarjeta-nav {{ font-weight:700; color:{NAVY}; font-size:1.05rem; margin-bottom:2px; }}
+    .tarjeta-nav {{ font-weight:600; color:{NAVY}; font-size:1.05rem; margin-bottom:2px; }}
     .tarjeta-nav small {{ display:block; font-weight:400; color:{GREY}; font-size:.88rem; margin-top:2px; min-height:2.7em; }}
     </style>""",
     unsafe_allow_html=True,
@@ -163,12 +177,16 @@ def grafico_kpi(s, color, mes):
     q1, q3, med = s.quantile(0.25), s.quantile(0.75), s.median()
     xs = [nombre_mes(m) for m in s.index]
     fig = go.Figure()
-    fig.add_hrect(y0=q1, y1=q3, fillcolor="#EEF0F4", line_width=0, layer="below")
-    fig.add_hline(y=med, line=dict(color="#B7BEC9", width=1, dash="dot"), layer="below")
-    fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=2.5),
+    fig.add_hrect(y0=q1, y1=q3, fillcolor="rgba(27,42,74,.045)", line_width=0, layer="below")
+    fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.28)", width=1, dash="dot"), layer="below")
+    rgb = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
+    fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=3),
+                    fill="tozeroy", fillgradient=dict(type="vertical", colorscale=[[0, f"rgba({rgb},0)"], [1, f"rgba({rgb},0.20)"]]),
                     hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False)
     fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
-                    marker=dict(color=color, size=11, line=dict(color="white", width=2)), hoverinfo="skip", showlegend=False)
+                    marker=dict(color=f"rgba({rgb},0.18)", size=24), hoverinfo="skip", showlegend=False)
+    fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
+                    marker=dict(color=color, size=11, line=dict(color="white", width=2.5)), hoverinfo="skip", showlegend=False)
     fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
     fig.update_yaxes(visible=False, range=[-float(s.max()) * 0.06, float(s.max()) * 1.15], fixedrange=True)
     fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
@@ -361,10 +379,10 @@ def estado_mes():
     with st.container():
         x, y, z = st.columns(3)
         sn = serie("IG", "seguidores_nuevos")
-        x.metric("Instagram · seguidores nuevos", fmt_n(sn[mes]), f"mes anterior: {fmt_n(sn.shift(1)[mes])}" if mes != meses[0] else None, delta_color="off")
+        x.metric("Instagram · seguidores nuevos", fmt_n(sn[mes]), f"mes anterior: {fmt_n(sn.shift(1)[mes])}" if mes != meses[0] else None, delta_color="off", border=True)
         sf = D["seguidores_fb"].set_index("mes")
-        y.metric("Facebook · altas / bajas", f"{sf.loc[mes, 'fb_altas']} / {sf.loc[mes, 'fb_bajas']}", f"netos {sf.loc[mes, 'fb_netos']:+d}", delta_color="off")
-        z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)))
+        y.metric("Facebook · altas / bajas", f"{sf.loc[mes, 'fb_altas']} / {sf.loc[mes, 'fb_bajas']}", f"netos {sf.loc[mes, 'fb_netos']:+d}", delta_color="off", border=True)
+        z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)), border=True)
     st.subheader("Visualizaciones, visitas y clics")
     with st.container():
         rows = []
@@ -416,10 +434,11 @@ def grafico_barras(s, color, claro, alto=360, resaltar=None, con_signo=False):
     fig = go.Figure(go.Bar(x=xs, y=s.values, marker=dict(color=colores), text=[fmt_n(v) if not con_signo else f"{v:+.0f}" if v else "0" for v in s.values],
                            textposition="outside", textfont=dict(size=12, color=NAVY), cliponaxis=False,
                            hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False))
-    fig.add_hline(y=med, line=dict(color="#8793A3", width=1.2, dash="dot"))
+    fig.update_traces(marker_cornerradius=7, marker_line_width=0)
+    fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.35)", width=1.2, dash="dot"))
     top, low = float(max(s.max(), 1)), float(min(s.min(), 0))
     fig.update_xaxes(showgrid=False, tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
-    fig.update_yaxes(gridcolor="#E7EBF0", zeroline=False, tickfont=dict(size=11, color="#8A94A3"), fixedrange=True,
+    fig.update_yaxes(gridcolor="rgba(27,42,74,.07)", zeroline=False, tickfont=dict(size=11, color="#8A94A3"), fixedrange=True,
                      tickformat=",.0f", range=[low * 1.9 if low < 0 else 0, top * 1.16])
     fig.update_layout(height=alto, margin=dict(l=4, r=8, t=14, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
                       bargap=0.28, font=dict(color=GREY), separators=",.")
@@ -585,8 +604,10 @@ def barras(etiquetas, valores, colores, textos, titulo, alto=None, orient="h"):
     else:
         fig.update_yaxes(visible=False, range=[0, max(valores) * 1.25], fixedrange=True)
         fig.update_xaxes(fixedrange=True, tickfont=dict(size=14, color=NAVY))
+    fig.update_traces(marker_cornerradius=6, marker_line_width=0)
     fig.update_layout(title=dict(text=titulo, x=0, font=dict(size=16, color=NAVY)), height=alto,
-                      margin=dict(l=10, r=10, t=50, b=10), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.35)
+                      margin=dict(l=10, r=10, t=50, b=10), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.38,
+                      separators=",.")
     return fig
 
 
