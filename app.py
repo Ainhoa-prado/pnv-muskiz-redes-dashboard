@@ -375,68 +375,103 @@ def ritmo():
            "tienden a tener más interacciones. Es una asociación con pocos meses; por sí sola no demuestra que publicar más las genere.")
 
 
+PLURAL = {"Foto": "Fotos", "Reel": "Reels", "Multimedia": "Publicaciones multimedia", "Secuencia": "Secuencias", "Historia": "Historias"}
+RED_N = {"IG": "Instagram", "FB": "Facebook"}
+
+
+def barras(etiquetas, valores, colores, textos, titulo, alto=None, orient="h"):
+    """Barras simples con la cifra escrita en cada barra: se lee sin eje ni leyenda."""
+    alto = alto or (70 + 52 * len(etiquetas))
+    fig = go.Figure(go.Bar(y=etiquetas, x=valores, orientation="h", marker_color=colores, text=textos,
+                           textposition="outside", textfont=dict(size=15, color=NAVY), cliponaxis=False,
+                           hoverinfo="skip")) if orient == "h" else go.Figure(go.Bar(
+        x=etiquetas, y=valores, marker_color=colores, text=textos, textposition="outside",
+        textfont=dict(size=15, color=NAVY), cliponaxis=False, hoverinfo="skip"))
+    if orient == "h":
+        fig.update_xaxes(visible=False, range=[0, max(valores) * 1.25], fixedrange=True)
+        fig.update_yaxes(autorange="reversed", fixedrange=True, tickfont=dict(size=14, color=NAVY))
+    else:
+        fig.update_yaxes(visible=False, range=[0, max(valores) * 1.25], fixedrange=True)
+        fig.update_xaxes(fixedrange=True, tickfont=dict(size=14, color=NAVY))
+    fig.update_layout(title=dict(text=titulo, x=0, font=dict(size=16, color=NAVY)), height=alto,
+                      margin=dict(l=10, r=10, t=50, b=10), plot_bgcolor="white", bargap=0.35)
+    return fig
+
+
+def titular_vista(txt):
+    st.markdown(f"<div class='titular'>{txt}</div>", unsafe_allow_html=True)
+
+
 def contenido_vista():
     st.title("Qué contenido funciona")
-    met = st.segmented_control("Métrica", ["Visualizaciones", "Interacciones"], default="Visualizaciones", label_visibility="collapsed") or "Visualizaciones"
-    col = met.lower()
-    d = cont.dropna(subset=[col]).copy()
-    d = d[d["formato"] != "Sin dato"]
-    d["grupo"] = d["red_medida"].map({"IG": "Instagram", "FB": "Facebook"}) + " · " + d["formato"]
-    n = d.groupby("grupo")[col].agg(["count", "median"]).sort_values("median")
+    d = cont[cont["formato"] != "Sin dato"].copy()
+    d["grupo"] = d["formato"].map(PLURAL) + " en " + d["red_medida"].map(RED_N)
+    n_total = len(d)
+    hist = d[d["formato"] == "Historia"]
+
+    # 1 · Qué formato funciona mejor
+    modo = st.segmented_control("Ver", ["Llegan a más gente", "Generan más reacciones"], default="Llegan a más gente", label_visibility="collapsed") or "Llegan a más gente"
+    col, unidad = ("visualizaciones", "visualizaciones") if modo.startswith("Llegan") else ("interacciones", "reacciones")
+    g = d.dropna(subset=[col]).groupby("grupo")[col].agg(["count", "median"]).sort_values("median", ascending=False)
+    ok = g[g["count"] >= 5]
+    mejor = ok.index[0]
+    titular_vista(f"<b>{mejor}</b> es lo que {'más gente alcanza' if col == 'visualizaciones' else 'más reacciones genera'}: "
+                  f"una publicación habitual consigue unas <b>{fmt_n(ok.iloc[0]['median'])}</b> {unidad}.")
+    colores = [IG if x.endswith("Instagram") else FB for x in g.index]
+    etiquetas = [f"{x}  ({int(c)})" for x, c in zip(g.index, g["count"])]
+    st.plotly_chart(barras(etiquetas, g["median"].values, colores, [fmt_n(v) for v in g["median"]],
+                           f"{unidad.capitalize()} de una publicación habitual, por formato"), width="stretch", config={"displayModeBar": False})
+    st.caption("Entre paréntesis, el número de publicaciones de cada formato. Verde: Instagram. Azul: Facebook. "
+               "«Habitual» es el valor central: la mitad de las publicaciones consigue más y la otra mitad menos.")
+    if len(hist):
+        st.markdown(f"<div class='nota'>Las historias de Instagram son <b>{len(hist)} de las {n_total} publicaciones ({len(hist) / n_total:.0%})</b>, "
+                    f"pero cada una se ve unas {fmt_n(hist['visualizaciones'].median())} veces.</div>", unsafe_allow_html=True)
+
+    # 2 · Mejores publicaciones
+    st.subheader("Las 5 publicaciones que más se vieron")
+    top = muro.dropna(subset=["visualizaciones"]).nlargest(5, "visualizaciones").copy()
+    top["Red"] = top["cruzada"].map({"sí": "Instagram y Facebook"}).fillna(top["red_medida"].map(RED_N))
+    top = top[["fecha", "titulo", "Red", "visualizaciones"]]
+    top.columns = ["Fecha", "Publicación", "Red", "Visualizaciones"]
+    st.dataframe(top, hide_index=True, width="stretch",
+                 column_config={"Fecha": st.column_config.DateColumn(format="DD/MM/YYYY", width="small"),
+                                "Publicación": st.column_config.TextColumn(width="large"),
+                                "Visualizaciones": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(top["Visualizaciones"].max()))})
+    with st.expander("Ver todas las publicaciones del muro"):
+        c1, c2 = st.columns(2)
+        forms = sorted(muro["formato"].unique())
+        fsel = c1.multiselect("Formato", forms, default=forms)
+        aut = c2.multiselect("Autoría", ["Propia", "Colaboración"], default=["Propia", "Colaboración"])
+        t = muro[muro["formato"].isin(fsel) & muro["autoria"].isin(aut)].copy()
+        t["Red"] = t["cruzada"].map({"sí": "Instagram y Facebook"}).fillna(t["red_medida"].map(RED_N))
+        t = t.sort_values("visualizaciones", ascending=False)[["fecha", "titulo", "formato", "autoria", "Red", "visualizaciones", "interacciones"]]
+        t.columns = ["Fecha", "Publicación", "Formato", "Autoría", "Red", "Visualizaciones", "Interacciones"]
+        st.dataframe(t, hide_index=True, width="stretch", height=380,
+                     column_config={"Fecha": st.column_config.DateColumn(format="DD/MM/YYYY", width="small"),
+                                    "Publicación": st.column_config.TextColumn(width="large"),
+                                    "Visualizaciones": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(muro["visualizaciones"].max())),
+                                    "Interacciones": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(muro["interacciones"].max()))})
+
+    # 3 · Publicar lo mismo en las dos redes
+    st.subheader("Publicar lo mismo en las dos redes")
+    tv, ti = cruz[["vis_ig", "vis_fb"]].sum(), cruz[["int_ig", "int_fb"]].sum()
+    pv_fb, pi_ig = tv.vis_fb / tv.sum(), ti.int_ig / ti.sum()
+    titular_vista(f"En las {len(cruz)} publicaciones compartidas, <b>{'Facebook' if pv_fb > .5 else 'Instagram'}</b> suma más visualizaciones "
+                  f"({max(pv_fb, 1 - pv_fb):.0%}) y <b>{'Instagram' if pi_ig > .5 else 'Facebook'}</b> más reacciones ({max(pi_ig, 1 - pi_ig):.0%}).")
     fig = go.Figure()
-    for g in n.index:
-        x = d[d["grupo"] == g]
-        color = IG if g.startswith("Instagram") else FB
-        fig.add_scatter(x=x[col].clip(lower=1), y=[f"{g} (n={len(x)})"] * len(x), mode="markers", showlegend=False,
-                        marker=dict(color=color, size=7, opacity=0.35), hovertemplate="%{x:,.0f}<extra></extra>")
-        fig.add_scatter(x=[max(n.loc[g, "median"], 1)], y=[f"{g} (n={len(x)})"], mode="markers+text", showlegend=False,
-                        text=[fmt_n(n.loc[g, "median"])], textposition="top center", textfont=dict(color=NAVY, size=12),
-                        marker=dict(color=color, size=14, symbol="diamond", line=dict(color="white", width=2)), hoverinfo="skip")
-    fig.update_xaxes(type="log", title=f"{met} por publicación (escala log.)", fixedrange=True, gridcolor="#E9ECF0",
-                     tickvals=[1, 10, 100, 1000, 10000], ticktext=["1", "10", "100", "1.000", "10.000"], minor=dict(showgrid=False, ticks=""))
-    fig.update_yaxes(fixedrange=True)
-    st.plotly_chart(layout(fig, f"{met} por formato", 420), width="stretch")
-    leerlo("cada punto es una publicación y el rombo es la mediana. Con pocas publicaciones (n pequeño) la mediana es orientativa. En las publicaciones compartidas, Meta suma las dos redes. "
-           "La escala logarítmica permite ver a la vez las historias y las publicaciones más vistas.")
-
-    st.subheader("Publicaciones del muro")
-    c1, c2 = st.columns(2)
-    forms = sorted(muro["formato"].unique())
-    fsel = c1.multiselect("Formato", forms, default=forms)
-    aut = c2.multiselect("Autoría", ["Propia", "Colaboración"], default=["Propia", "Colaboración"])
-    t = muro[muro["formato"].isin(fsel) & muro["autoria"].isin(aut)].copy()
-    t["Red"] = t["cruzada"].map({"sí": "IG+FB"}).fillna(t["red_medida"])
-    t = t.sort_values(col, ascending=False)[["fecha", "titulo", "formato", "autoria", "Red", "visualizaciones", "interacciones", "seguidores"]]
-    t.columns = ["Fecha", "Publicación", "Formato", "Autoría", "Red", "Visualizaciones", "Interacciones", "Seguidores"]
-    st.dataframe(
-        t, hide_index=True, width="stretch", height=420,
-        column_config={
-            "Fecha": st.column_config.DateColumn(format="DD/MM/YYYY", width="small"),
-            "Publicación": st.column_config.TextColumn(width="large"),
-            "Visualizaciones": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(muro["visualizaciones"].max())),
-            "Interacciones": st.column_config.ProgressColumn(format="%d", min_value=0, max_value=int(muro["interacciones"].max())),
-        })
-
-    st.subheader("Publicar en las dos redes a la vez")
-    cr = cruz.sort_values("fecha")
-    et = cr["fecha"].dt.strftime("%d/%m")
-    for titulo, a_, b_ in (("Visualizaciones de las 17 publicaciones compartidas", "vis_ig", "vis_fb"),
-                           ("Interacciones de las 17 publicaciones compartidas", "int_ig", "int_fb")):
-        fig = go.Figure()
-        for e, va, vb in zip(et, cr[a_], cr[b_]):
-            fig.add_scatter(x=[va, vb], y=[e, e], mode="lines", line=dict(color="#CBD1DA", width=3), showlegend=False, hoverinfo="skip")
-        fig.add_scatter(x=cr[a_], y=et, mode="markers", name="Instagram", marker=dict(color=IG, size=10))
-        fig.add_scatter(x=cr[b_], y=et, mode="markers", name="Facebook", marker=dict(color=FB, size=10))
-        fig.update_yaxes(autorange="reversed", type="category", fixedrange=True)
-        fig.update_xaxes(fixedrange=True, gridcolor="#E9ECF0")
-        st.plotly_chart(layout(fig, titulo, 520), width="stretch")
-    tv, ti = cr[["vis_fb", "vis_ig"]].sum(), cr[["int_fb", "int_ig"]].sum()
-    a, b, c = st.columns(3)
-    a.metric("Visualizaciones", f"IG {tv.vis_ig / tv.sum():.0%} · FB {tv.vis_fb / tv.sum():.0%}", border=True)
-    b.metric("Interacciones", f"IG {ti.int_ig / ti.sum():.0%} · FB {ti.int_fb / ti.sum():.0%}", border=True)
-    c.metric("IG por delante en visualizaciones / interacciones", f"{(cr.vis_ig > cr.vis_fb).sum()} / {(cr.int_ig > cr.int_fb).sum()} de {len(cr)}", border=True)
-    st.markdown("<div class='nota'>Son 17 casos con temas distintos y Meta no permite saber si una misma persona vio la publicación en las dos redes. "
-                "Por eso no cabe decir que compartir en ambas rinda más o menos; sí se puede decir qué aporta cada red.</div>", unsafe_allow_html=True)
+    cats = ["Reacciones", "Visualizaciones"]
+    vals_ig = [ti.int_ig / ti.sum() * 100, tv.vis_ig / tv.sum() * 100]
+    vals_fb = [ti.int_fb / ti.sum() * 100, tv.vis_fb / tv.sum() * 100]
+    fig.add_bar(y=cats, x=vals_ig, orientation="h", name="Instagram", marker_color=IG, text=[f"Instagram {v:.0f} %" for v in vals_ig],
+                textposition="inside", insidetextanchor="middle", textfont=dict(color="white", size=15), hoverinfo="skip")
+    fig.add_bar(y=cats, x=vals_fb, orientation="h", name="Facebook", marker_color=FB, text=[f"Facebook {v:.0f} %" for v in vals_fb],
+                textposition="inside", insidetextanchor="middle", textfont=dict(color="white", size=15), hoverinfo="skip")
+    fig.update_layout(barmode="stack", showlegend=False, height=230, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white", bargap=0.3)
+    fig.update_xaxes(visible=False, range=[0, 100], fixedrange=True)
+    fig.update_yaxes(fixedrange=True, tickfont=dict(size=14, color=NAVY))
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    st.caption(f"Reparto entre redes del total de las {len(cruz)} publicaciones compartidas. Son pocos casos con temas distintos: "
+               "indica qué aporta cada red, no que publicar en las dos rinda más o menos.")
 
 
 def audiencia_vista():
@@ -447,70 +482,71 @@ def audiencia_vista():
     si = D["seguidores_ig"].sort_values("fecha")
     sf = D["seguidores_fb"]
     c1, c2 = st.columns(2)
-    c1.metric("Seguidores Instagram", fmt_n(seg["IG"]), f"{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d} desde el 31 dic 2025", border=True)
-    c2.metric("Seguidores Facebook", fmt_n(seg["FB"]), f"{sf['fb_netos'].sum():+d} netos en 2026 ({sf['fb_altas'].sum()} altas, {sf['fb_bajas'].sum()} bajas)", border=True)
+    c1.metric("Seguidores en Instagram", fmt_n(seg["IG"]), f"{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d} en lo que va de año", border=True)
+    c2.metric("Seguidores en Facebook", fmt_n(seg["FB"]), f"{sf['fb_netos'].sum():+d} en lo que va de año", border=True)
 
-    ed = a[a["dimension"] == "Edad"]
+    # 1 · Edad
     cats = ["18-24", "25-34", "35-44", "45-54", "55-64", "65+"]
-    ig = ed[ed["red"] == "IG"].set_index("categoria")["valor"].reindex(cats)
-    fb = ed[ed["red"] == "FB"].set_index("categoria")["valor"].reindex(cats)
-    fig = go.Figure()
-    fig.add_bar(y=cats, x=-ig.values, orientation="h", name="Instagram", marker_color=IG, text=[f"{v:.0f} %" for v in ig], textposition="outside",
-                hovertemplate="%{y}: %{text}<extra>Instagram</extra>")
-    fig.add_bar(y=cats, x=fb.values, orientation="h", name="Facebook", marker_color=FB, text=[f"{v:.0f} %" for v in fb], textposition="outside",
-                hovertemplate="%{y}: %{text}<extra>Facebook</extra>")
-    fig.update_layout(barmode="relative", bargap=0.25)
-    fig.update_xaxes(range=[-38, 38], tickvals=[-30, -20, -10, 0, 10, 20, 30], ticktext=["30", "20", "10", "0", "10", "20", "30"], fixedrange=True, title="% de los seguidores")
-    fig.update_yaxes(autorange="reversed", fixedrange=True)
-    st.plotly_chart(layout(fig, "Edad de los seguidores: Instagram a la izquierda, Facebook a la derecha", 380), width="stretch")
-    mid = lambda s_: s_.loc[["45-54", "55-64"]].sum()
-    d1 = lambda v: f"{v:.1f}".replace(".", ",")
-    leerlo(f"los seguidores de 45 a 64 años suman el {d1(mid(ig))} % en Instagram y el {d1(mid(fb))} % en Facebook; "
-           f"en Facebook, el {d1(fb['65+'])} % tiene 65 años o más.")
+    ed = a[a["dimension"] == "Edad"]
+    por_red = {r: ed[ed["red"] == r].set_index("categoria")["valor"].reindex(cats) for r in ("IG", "FB")}
+    tot_mid = {r: por_red[r].loc[["45-54", "55-64"]].sum() for r in por_red}
+    st.subheader("¿Qué edad tienen?")
+    titular_vista(f"La mayoría tiene <b>entre 45 y 64 años</b>: el {tot_mid['IG']:.0f} % en Instagram y el {tot_mid['FB']:.0f} % en Facebook. "
+                  f"En Facebook, además, el {por_red['FB']['65+']:.0f} % tiene 65 años o más.")
+    cA, cB = st.columns(2)
+    for col_, red, color, claro in ((cA, "IG", IG, IG_L), (cB, "FB", FB, FB_L)):
+        v = por_red[red]
+        resaltar = {"45-54", "55-64"}
+        with col_:
+            st.plotly_chart(barras(cats, v.values, [color if c in resaltar else claro for c in cats], [f"{x:.0f} %" for x in v],
+                                   RED_N[red], 300, orient="v"), width="stretch", config={"displayModeBar": False}, key=f"edad_{red}")
+    st.caption("Porcentaje de seguidores de cada red por tramo de edad. Color fuerte: de 45 a 64 años.")
 
-    left, right = st.columns([3, 2])
+    # 2 · Sexo
+    st.subheader("¿Hombres o mujeres?")
+    sx = a[a["dimension"] == "Sexo"]
+    sh = sx[sx["categoria"] == "Hombres"].set_index("red")["valor"]
+    sm = sx[sx["categoria"] == "Mujeres"].set_index("red")["valor"]
+    titular_vista(f"Hay más hombres que mujeres en las dos redes: <b>{sh['IG']:.0f} % frente a {sm['IG']:.0f} %</b> en Instagram "
+                  f"y <b>{sh['FB']:.0f} % frente a {sm['FB']:.0f} %</b> en Facebook.")
+    fig = go.Figure()
+    reds = ["IG", "FB"]
+    fig.add_bar(y=[RED_N[r] for r in reds], x=[sm[r] for r in reds], orientation="h", marker_color=NAVY, name="Mujeres",
+                text=[f"Mujeres {sm[r]:.0f} %" for r in reds], textposition="inside", insidetextanchor="middle", textfont=dict(color="white", size=15), hoverinfo="skip")
+    fig.add_bar(y=[RED_N[r] for r in reds], x=[sh[r] for r in reds], orientation="h", marker_color="#9AA7BA", name="Hombres",
+                text=[f"Hombres {sh[r]:.0f} %" for r in reds], textposition="inside", insidetextanchor="middle", textfont=dict(color=NAVY, size=15), hoverinfo="skip")
+    fig.update_layout(barmode="stack", showlegend=False, height=200, margin=dict(l=10, r=10, t=10, b=10), plot_bgcolor="white", bargap=0.3)
+    fig.update_xaxes(visible=False, range=[0, 100], fixedrange=True)
+    fig.update_yaxes(autorange="reversed", fixedrange=True, tickfont=dict(size=14, color=NAVY))
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+
+    # 3 · Ciudades
+    st.subheader("¿Dónde viven?")
     ci = a[a["dimension"] == "Ciudad"]
-    with left:
-        fig = make_subplots_ciudades(ci)
-        st.plotly_chart(fig, width="stretch")
-    with right:
-        sx = a[a["dimension"] == "Sexo"]
-        fig = go.Figure()
-        for cat, color in (("Mujeres", NAVY), ("Hombres", "#9AA7BA")):
-            x = sx[sx["categoria"] == cat].set_index("red")["valor"].reindex(["IG", "FB"])
-            fig.add_bar(y=["Instagram", "Facebook"], x=x.values, orientation="h", name=cat, marker_color=color,
-                        text=[f"{v:.0f} %" for v in x], textposition="inside", textfont=dict(color="white"))
-        fig.update_layout(barmode="stack")
-        fig.update_xaxes(range=[0, 100], ticksuffix=" %", fixedrange=True)
-        fig.update_yaxes(autorange="reversed", fixedrange=True)
-        st.plotly_chart(layout(fig, "Sexo de los seguidores", 300), width="stretch")
-    leerlo("la ubicación es la que Meta atribuye a cada cuenta; Meta solo da las ciudades principales de cada red.")
+    top2 = {r: ci[ci["red"] == r].nlargest(2, "valor") for r in ("IG", "FB")}
+    frase = lambda r: " y ".join(f"{c} ({v:.0f} %)" for c, v in zip(top2[r]["categoria"], top2[r]["valor"]))
+    titular_vista(f"En Instagram destacan {frase('IG')}. En Facebook, {frase('FB')}.")
+    cA, cB = st.columns(2)
+    for col_, red, color in ((cA, "IG", IG), (cB, "FB", FB)):
+        x = ci[ci["red"] == red].sort_values("valor", ascending=False)
+        with col_:
+            st.plotly_chart(barras(list(x["categoria"]), x["valor"].values, [color] * len(x), [f"{v:.0f} %" for v in x["valor"]],
+                                   RED_N[red], 70 + 52 * len(x)), width="stretch", config={"displayModeBar": False}, key=f"ciudad_{red}")
+    st.caption("Porcentaje de seguidores de cada red. Meta solo da las ciudades principales.")
 
-    fig = go.Figure()
-    meses_fb = [nombre_mes(m) for m in sf["mes"]]
-    fig.add_bar(x=meses_fb, y=sf["fb_altas"], name="Altas", marker_color=UP)
-    fig.add_bar(x=meses_fb, y=-sf["fb_bajas"], name="Bajas", marker_color=DOWN)
-    fig.add_scatter(x=meses_fb, y=sf["fb_netos"], name="Netos", mode="lines+markers", line=dict(color=NAVY, width=2))
-    fig.update_layout(barmode="relative")
-    fig.update_xaxes(fixedrange=True)
-    fig.update_yaxes(fixedrange=True, gridcolor="#E9ECF0")
-    st.plotly_chart(layout(fig, "Facebook: altas, bajas y seguidores netos por mes", 340), width="stretch")
-    st.caption("Meta no da las bajas de Instagram. Dato inicial de Instagram (31 dic 2025): informe de BIOK.")
-
-
-def make_subplots_ciudades(ci):
-    from plotly.subplots import make_subplots
-    fig = make_subplots(rows=1, cols=2, subplot_titles=("Instagram", "Facebook"), horizontal_spacing=0.18)
-    for j, (red, color) in enumerate((("IG", IG), ("FB", FB)), start=1):
-        x = ci[ci["red"] == red].sort_values("valor")
-        fig.add_bar(y=x["categoria"], x=x["valor"], orientation="h", marker_color=color, showlegend=False,
-                    text=[f"{v:.0f} %" for v in x["valor"]], textposition="outside", row=1, col=j)
-        fig.update_xaxes(visible=False, range=[0, x["valor"].max() * 1.35], row=1, col=j)
-    fig.update_yaxes(fixedrange=True)
-    fig.update_xaxes(fixedrange=True)
-    fig.update_layout(title=dict(text="Ciudades principales de los seguidores (% de cada red)", x=0, font=dict(size=16, color=NAVY)),
-                      height=300, margin=dict(l=10, r=10, t=80, b=10), plot_bgcolor="white", font=dict(color=GREY))
-    return fig
+    # 4 · Crecimiento
+    st.subheader("¿Cuánto crecemos?")
+    ganados, perdidos = sf["fb_altas"].sum(), sf["fb_bajas"].sum()
+    titular_vista(f"<b>Facebook</b> ganó {ganados} seguidores y perdió {perdidos} este año: <b>{sf['fb_netos'].sum():+d}</b> en total. "
+                  f"<b>Instagram</b> pasó de {si['seguidores'].iloc[0]} a {si['seguidores'].iloc[-1]}: <b>{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d}</b>.")
+    net = sf["fb_netos"].astype(float)
+    fig = barras([nombre_mes(m) for m in sf["mes"]], net.abs().values, [UP if v >= 0 else DOWN for v in net],
+                 [("0" if v == 0 else f"{v:+.0f}") for v in net], "Facebook: seguidores que ganamos cada mes (altas menos bajas)", 320, orient="v")
+    fig.update_traces(y=net.values)
+    fig.update_yaxes(range=[min(net.min() * 1.6, -2), net.max() * 1.35], visible=False)
+    st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+    st.caption("Verde: el mes se ganaron más seguidores de los que se perdieron. Rojo: al revés. Meta no da las bajas de Instagram; "
+               "el dato inicial de Instagram (31 dic 2025) es del informe de BIOK.")
 
 
 pg = st.navigation([

@@ -54,7 +54,12 @@ def main():
                     # La página no debe desbordarse en horizontal
                     if pg.evaluate("document.documentElement.scrollWidth > window.innerWidth + 2"):
                         fallos.append(f"{nombre} ({disp}): desbordamiento horizontal")
-                    pg.screenshot(path=str(SALIDA / f"{nombre}_{disp}.png"), full_page=True)
+                    # Streamlit hace scroll en un contenedor interno: se agranda la ventana a la altura real del contenido
+                    alto = pg.evaluate("document.querySelector('[data-testid=\"stMain\"]').scrollHeight")
+                    pg.set_viewport_size({"width": ancho, "height": min(int(alto) + 60, 6000)})
+                    pg.wait_for_timeout(1500)
+                    pg.screenshot(path=str(SALIDA / f"{nombre}_{disp}.png"))
+                    pg.set_viewport_size({"width": ancho, "height": 900})
                 fallos += [f"{disp}: error de página: {e}" for e in errores]
             b.close()
     finally:
