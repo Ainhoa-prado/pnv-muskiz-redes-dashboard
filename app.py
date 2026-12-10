@@ -19,11 +19,17 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "
 st.set_page_config(page_title="Redes PNV Muskiz", page_icon="📊", layout="wide")
 st.markdown(
     f"""<style>
-    h1, h2, h3 {{ color: {NAVY}; }}
-    div[data-testid="stMetric"] {{ background:#F4F6F9; border-top:4px solid {NAVY};
-        border-radius:6px; padding:12px 14px; }}
-    .nota {{ background:#F4F6F9; border-left:4px solid #E2A63A; padding:8px 12px;
+    .block-container {{ max-width: 1200px; padding-top: 2.2rem; }}
+    h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.01em; }}
+    [data-testid="stHeaderActionElements"] {{ display: none; }}
+    div[data-testid="stMetric"] {{ border-radius: 8px; }}
+    .nota {{ background:#F6F7F9; border-left:3px solid #E2A63A; padding:8px 12px;
         font-size:0.9rem; border-radius:4px; }}
+    .titular {{ font-size:1.15rem; line-height:1.5; color:{NAVY}; margin:0.2rem 0 1.2rem; }}
+    .titular b.ig {{ color:{IG}; }} .titular b.fb {{ color:{FB}; }}
+    .aviso {{ border:1px solid #E3E6EB; border-left:3px solid #E2A63A; border-radius:6px;
+        padding:10px 14px; margin-bottom:8px; color:{NAVY}; font-size:0.95rem; }}
+    .rango {{ font-size:0.78rem; color:{GREY}; margin:-6px 0 14px; }}
     </style>""",
     unsafe_allow_html=True,
 )
@@ -94,38 +100,145 @@ def leerlo(txt):
     st.markdown(f"<div class='nota'><b>Cómo leerlo:</b> {txt}</div>", unsafe_allow_html=True)
 
 
-st.sidebar.title("Redes sociales\nEAJ-PNV Muskiz")
-pagina = st.sidebar.radio(
-    "Página",
-    ["1. Resumen", "2. Evolución", "3. Actividad", "4. Instagram", "5. Facebook",
-     "6. Contenido", "7. Audiencia"],
-)
-st.sidebar.caption("Fuente: Meta Business Suite, solo lectura. Datos hasta el 10 de diciembre de 2026.")
+def fmt_n(x):
+    return f"{x:,.0f}".replace(",", ".")
 
-# ───────────────────────── 1. Resumen
-if pagina.startswith("1"):
-    st.title(f"Resumen · {nombre_mes(ultimo)} 2026")
-    st.caption("Cada tarjeta compara con el mes anterior y con el mes típico (mediana de enero a noviembre).")
-    cols = st.columns(3)
-    with cols[0]: tarjeta("Instagram · cuentas alcanzadas", serie("IG", "alcance_mes"), IG)
-    with cols[1]: tarjeta("Instagram · interacciones", serie("IG", "interacciones"), IG)
-    with cols[2]: tarjeta("Instagram · seguidores nuevos", serie("IG", "seguidores_nuevos"), IG)
-    cols = st.columns(3)
-    with cols[0]: tarjeta("Facebook · espectadores", serie("FB", "alcance_mes"), FB)
-    with cols[1]: tarjeta("Facebook · interacciones", serie("FB", "interacciones"), FB)
-    with cols[2]: tarjeta("IG + FB · publicaciones en el muro", pubs.astype(float), GREY)
+
+def posicion(s, color, mes):
+    """Barra de posición: dónde cae el mes dentro del rango de los meses disponibles."""
+    lo, hi, med = s.min(), s.max(), s.median()
+    q1, q3 = s.quantile(0.25), s.quantile(0.75)
+    v = s[mes]
     fig = go.Figure()
-    for red, color, n in (("IG", IG, "Instagram"), ("FB", FB, "Facebook")):
-        s = serie(red, "alcance_mes")
-        fig.add_scatter(x=[nombre_mes(m) for m in s.index], y=s.values, name=n,
-                        line=dict(color=color, width=3), mode="lines+markers")
-    st.plotly_chart(layout(fig, "¿A cuántas personas llegamos cada mes?"), width="stretch")
-    leerlo("cuentas alcanzadas (Instagram) y espectadores (Facebook) son personas distintas en el mes. "
-           "No se suman entre meses ni entre redes. Mayo y julio de Facebook son cifras que Meta muestra redondeadas.")
+    fig.add_shape(type="line", x0=lo, x1=hi, y0=0, y1=0, line=dict(color="#D5DAE1", width=2))
+    fig.add_shape(type="rect", x0=q1, x1=q3, y0=-0.18, y1=0.18, fillcolor="#E3E6EB", line_width=0)
+    fig.add_shape(type="line", x0=med, x1=med, y0=-0.3, y1=0.3, line=dict(color=GREY, width=2))
+    fig.add_scatter(x=[v], y=[0], mode="markers", marker=dict(color=color, size=13, line=dict(color="white", width=2)),
+                    hovertemplate=f"{fmt_n(v)}<extra></extra>", showlegend=False)
+    fig.update_xaxes(visible=False, range=[lo - (hi - lo) * 0.04, hi + (hi - lo) * 0.04])
+    fig.update_yaxes(visible=False, range=[-1, 1])
+    fig.update_layout(height=44, margin=dict(l=0, r=0, t=0, b=0), plot_bgcolor="white", paper_bgcolor="white")
+    return fig
 
-# ───────────────────────── 2. Evolución
-elif pagina.startswith("2"):
-    st.title("Evolución del año")
+
+def frase_posicion(s, mes):
+    """Texto de contexto con reglas simples sobre los meses disponibles."""
+    v, med = s[mes], s.median()
+    if len(s) > 2 and v == s.min():
+        return "el valor más bajo en lo que va de año"
+    if len(s) > 2 and v == s.max():
+        return "el valor más alto en lo que va de año"
+    if med == 0:
+        return "sin referencia"
+    d = (v - med) / med
+    if abs(d) < 0.05:
+        return "en línea con el mes típico"
+    return f"un {abs(d):.0%} {'por debajo' if d < 0 else 'por encima'} del mes típico"
+
+
+def kpi(titulo, s, color, mes, ayuda):
+    """Tarjeta principal: valor, miniatura del año, variación (solo si la base es suficiente) y posición."""
+    ss = s.loc[:mes]
+    v = ss[mes]
+    idx = list(ss.index).index(mes)
+    prev = ss.iloc[idx - 1] if idx > 0 else None
+    delta, dcol = None, "off"
+    if prev is not None and prev >= 20:
+        delta, dcol = f"{(v - prev) / prev:+.0%} vs {nombre_mes(ss.index[idx - 1])}", "normal"
+    with st.container(border=True):
+        st.metric(titulo, fmt_n(v), delta, delta_color=dcol, chart_data=ss.values, chart_type="line", help=ayuda)
+        st.plotly_chart(posicion(ss, color, mes), width="stretch", config={"displayModeBar": False})
+        st.markdown(
+            f"<div class='rango'>{frase_posicion(ss, mes)} · rango del año {fmt_n(ss.min())}–{fmt_n(ss.max())}, "
+            f"mes típico {fmt_n(ss.median())}</div>", unsafe_allow_html=True)
+
+
+def avisos(items, mes):
+    """Hasta 3 avisos cuando un indicador sale de su rango habitual (percentiles 25–75) o marca un extremo."""
+    out = []
+    for nombre, s in items:
+        ss = s.loc[:mes]
+        if len(ss) < 6:
+            continue
+        v, q1, q3 = ss[mes], ss.quantile(0.25), ss.quantile(0.75)
+        if v == ss.min():
+            out.append((abs(v - ss.median()) / max(ss.median(), 1), f"<b>{nombre}</b>: {fmt_n(v)}, el valor más bajo en lo que va de año."))
+        elif v == ss.max():
+            out.append((abs(v - ss.median()) / max(ss.median(), 1), f"<b>{nombre}</b>: {fmt_n(v)}, el valor más alto en lo que va de año."))
+        elif v < q1 or v > q3:
+            lado = "por debajo" if v < q1 else "por encima"
+            out.append((abs(v - ss.median()) / max(ss.median(), 1), f"<b>{nombre}</b>: {fmt_n(v)}, {lado} del rango habitual ({fmt_n(q1)}–{fmt_n(q3)})."))
+    return [t for _, t in sorted(out, reverse=True)[:3]]
+
+
+def estado_mes():
+    meses = sorted(mens["mes"].unique())
+    c1, c2, _ = st.columns([1, 1.4, 2])
+    mes = c1.selectbox("Mes", meses[::-1], format_func=lambda m: f"{nombre_mes(m)} 2026", label_visibility="collapsed")
+    red = c2.segmented_control("Red", ["Ambas", "Instagram", "Facebook"], default="Ambas", label_visibility="collapsed") or "Ambas"
+    st.title(f"Estado del mes · {nombre_mes(mes)} 2026")
+
+    ig_r, ig_i = serie("IG", "alcance_mes"), serie("IG", "interacciones")
+    fb_r, fb_i = serie("FB", "alcance_mes"), serie("FB", "interacciones")
+    partes = []
+    if red in ("Ambas", "Instagram"):
+        partes.append(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r.loc[:mes], mes)}.")
+    if red in ("Ambas", "Facebook"):
+        partes.append(f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r.loc[:mes], mes)}.")
+    st.markdown(f"<div class='titular'>{'<br>'.join(partes)}</div>", unsafe_allow_html=True)
+
+    ayuda_ig = "Cuentas distintas que vieron contenido de Instagram en el mes. No se suman entre meses."
+    ayuda_fb = "Personas distintas que vieron contenido de Facebook en el mes. No se suman entre meses."
+    if red == "Ambas":
+        a, b = st.columns(2)
+        with a:
+            kpi("Instagram · cuentas alcanzadas", ig_r, IG, mes, ayuda_ig)
+            kpi("Instagram · interacciones", ig_i, IG, mes, "Interacciones en Instagram durante el mes.")
+        with b:
+            kpi("Facebook · espectadores", fb_r, FB, mes, ayuda_fb)
+            kpi("Facebook · interacciones", fb_i, FB, mes, "Interacciones en Facebook durante el mes.")
+    else:
+        a, b = st.columns(2)
+        r, i, col, ay = (ig_r, ig_i, IG, ayuda_ig) if red == "Instagram" else (fb_r, fb_i, FB, ayuda_fb)
+        with a: kpi(f"{red} · {'cuentas alcanzadas' if red == 'Instagram' else 'espectadores'}", r, col, mes, ay)
+        with b: kpi(f"{red} · interacciones", i, col, mes, f"Interacciones en {red} durante el mes.")
+
+    items = []
+    if red in ("Ambas", "Instagram"):
+        items += [("Instagram · cuentas alcanzadas", ig_r), ("Instagram · interacciones", ig_i)]
+    if red in ("Ambas", "Facebook"):
+        items += [("Facebook · espectadores", fb_r), ("Facebook · interacciones", fb_i)]
+    av = avisos(items, mes)
+    st.subheader("Qué merece atención")
+    if av:
+        for t in av:
+            st.markdown(f"<div class='aviso'>{t}</div>", unsafe_allow_html=True)
+    else:
+        st.caption("Ningún indicador principal sale de su rango habitual este mes.")
+
+    with st.expander("Segundo nivel · seguidores y publicaciones"):
+        x, y, z = st.columns(3)
+        sn = serie("IG", "seguidores_nuevos")
+        x.metric("Instagram · seguidores nuevos", fmt_n(sn[mes]), f"mes anterior: {fmt_n(sn.shift(1)[mes])}" if mes != meses[0] else None, delta_color="off")
+        sf = D["seguidores_fb"].set_index("mes")
+        y.metric("Facebook · altas / bajas", f"{sf.loc[mes, 'fb_altas']} / {sf.loc[mes, 'fb_bajas']}", f"netos {sf.loc[mes, 'fb_netos']:+d}", delta_color="off")
+        z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)))
+    with st.expander("Detalle · visualizaciones, visitas y clics"):
+        rows = []
+        for r_, n_ in (("IG", "Instagram"), ("FB", "Facebook")):
+            m_ = mens[(mens["red"] == r_) & (mens["mes"] == mes)].iloc[0]
+            rows.append({"Red": n_, "Visualizaciones": m_["visualizaciones"], "Visitas al perfil": m_["visitas"], "Clics en el enlace": m_["clics_enlace"]})
+        st.dataframe(pd.DataFrame(rows).set_index("Red"), width="stretch")
+    with st.popover("Definiciones y avisos"):
+        st.markdown("**Mes típico:** mediana de los meses disponibles hasta el seleccionado.  \n"
+                    "**Rango habitual:** de los percentiles 25 a 75 de esos meses.  \n"
+                    "**Variación:** solo se muestra si el mes anterior tiene al menos 20 unidades, para no dar porcentajes engañosos.  \n"
+                    "**Alcance:** cuentas (Instagram) y espectadores (Facebook) no son la misma métrica y no se suman.  \n"
+                    "**Mayo y julio de Facebook:** Meta muestra esas cifras redondeadas.")
+
+
+def tendencia():
+    st.title("Tendencia del año")
     c1, c2 = st.columns([1, 2])
     ind = c1.selectbox("Indicador", {
         "alcance_mes": "Cuentas alcanzadas / espectadores", "interacciones": "Interacciones",
@@ -142,6 +255,44 @@ elif pagina.startswith("2"):
     st.plotly_chart(layout(fig, "Evolución mensual"), width="stretch")
     leerlo("cuentas alcanzadas (Instagram) y espectadores (Facebook) son personas distintas en el mes y no se suman entre meses.")
 
+    with st.expander("Instagram · detalle"):
+        r, i = serie("IG", "alcance_mes"), serie("IG", "interacciones")
+        xs = [nombre_mes(m) for m in r.index]
+        fig = go.Figure()
+        for s, t, y in ((r, "Cuentas alcanzadas", "y"), (i, "Interacciones", "y2")):
+            pass
+        fig.add_bar(x=xs, y=r.values, name="Cuentas alcanzadas", marker_color=IG)
+        fig.add_scatter(x=xs, y=i.values, name="Interacciones", yaxis="y2", line=dict(color=GREY, width=2), mode="lines+markers")
+        fig.update_layout(yaxis2=dict(overlaying="y", side="right", showgrid=False))
+        st.plotly_chart(layout(fig, "Alcance e interacciones mensuales de Instagram"), width="stretch")
+        cols = st.columns(4)
+        seg = D["seguidores_ig"].sort_values("fecha")
+        cols[0].metric("Seguidores a 10 dic", f"{seg['seguidores'].iloc[-1]:,.0f}".replace(",", "."), f"{seg['seguidores'].iloc[-1] - seg['seguidores'].iloc[0]:+d} desde el 31 dic 2025")
+        for col, (campo, t) in zip(cols[1:], (("visualizaciones", "Visualizaciones"), ("visitas", "Visitas al perfil"), ("clics_enlace", "Clics en el enlace"))):
+            s = serie("IG", campo)
+            col.metric(f"{t} · {nombre_mes(ultimo)}", f"{s.iloc[-1]:,.0f}".replace(",", "."), f"máx. del año: {s.max():,.0f} ({nombre_mes(s.idxmax())})".replace(",", "."), delta_color="off")
+        leerlo("las cuentas alcanzadas son personas distintas dentro de cada mes y no se suman entre meses. Meta no da las bajas de Instagram.")
+
+    with st.expander("Facebook · detalle"):
+        s = serie("FB", "alcance_mes")
+        sin = [pubs.get(m, 0) == 0 or False for m in s.index]
+        fbp = muro[muro["red_medida"] == "FB"].groupby("mes").size()
+        sin = [m not in fbp.index for m in s.index]
+        top = muro[muro["red_medida"] == "FB"].groupby("mes")["espectadores"].max()
+        fig = go.Figure()
+        fig.add_bar(x=[nombre_mes(m) for m in s.index], y=s.values, marker_color=[FB_L if x else FB for x in sin],
+                    name="Espectadores del mes", text=[f"{v:,.0f}".replace(",", ".") for v in s.values], textposition="outside")
+        fig.add_scatter(x=[nombre_mes(m) for m in top.index], y=top.values, mode="markers", name="Publicación más vista",
+                        marker=dict(color=NAVY, size=9, line=dict(color="white", width=1)))
+        st.plotly_chart(layout(fig, "¿De qué depende el alcance de Facebook?", 440), width="stretch")
+        st.caption("Azul claro: meses sin publicaciones propias en el muro de Facebook según el contenido leído.")
+        leerlo("los espectadores de una publicación cuentan toda su vida y pueden seguir sumando después de su mes; "
+               "por eso en abril la más vista supera al total mensual. Mayo y julio son cifras que Meta muestra redondeadas.")
+
+
+
+def ritmo():
+    st.title("Ritmo de publicación")
     f = dia.copy()
     fig = go.Figure()
     fig.add_bar(x=f["fecha"], y=f["ig_visualizaciones"], name="Instagram", marker_color=IG)
@@ -162,9 +313,6 @@ elif pagina.startswith("2"):
     top20 = f.assign(t=tot).nlargest(20, "t")
     st.caption(f"De los 20 días con más visualizaciones, {top20['fecha'].isin(dias_pub).sum()} coinciden con una publicación en el muro (o el día siguiente).")
 
-# ───────────────────────── 3. Actividad
-elif pagina.startswith("3"):
-    st.title("Actividad y respuesta")
     mesf = st.multiselect("Meses", list(pubs.index), default=list(pubs.index), format_func=nombre_mes)
     pr = muro.groupby(["mes", "autoria"]).size().unstack(fill_value=0).reindex(pubs.index, fill_value=0)
     ia = serie("IG", "interacciones")
@@ -193,46 +341,9 @@ elif pagina.startswith("3"):
     st.plotly_chart(layout(fig, "¿Cuánto rinde una pieza típica de cada tipo?", 300), width="stretch")
     st.caption("Mediana de visualizaciones por pieza, de febrero a noviembre de 2026.")
 
-# ───────────────────────── 4. Instagram
-elif pagina.startswith("4"):
-    st.title("Instagram")
-    r, i = serie("IG", "alcance_mes"), serie("IG", "interacciones")
-    xs = [nombre_mes(m) for m in r.index]
-    fig = go.Figure()
-    for s, t, y in ((r, "Cuentas alcanzadas", "y"), (i, "Interacciones", "y2")):
-        pass
-    fig.add_bar(x=xs, y=r.values, name="Cuentas alcanzadas", marker_color=IG)
-    fig.add_scatter(x=xs, y=i.values, name="Interacciones", yaxis="y2", line=dict(color=GREY, width=2), mode="lines+markers")
-    fig.update_layout(yaxis2=dict(overlaying="y", side="right", showgrid=False))
-    st.plotly_chart(layout(fig, "Alcance e interacciones mensuales de Instagram"), width="stretch")
-    cols = st.columns(4)
-    seg = D["seguidores_ig"].sort_values("fecha")
-    cols[0].metric("Seguidores a 10 dic", f"{seg['seguidores'].iloc[-1]:,.0f}".replace(",", "."), f"{seg['seguidores'].iloc[-1] - seg['seguidores'].iloc[0]:+d} desde el 31 dic 2025")
-    for col, (campo, t) in zip(cols[1:], (("visualizaciones", "Visualizaciones"), ("visitas", "Visitas al perfil"), ("clics_enlace", "Clics en el enlace"))):
-        s = serie("IG", campo)
-        col.metric(f"{t} · {nombre_mes(ultimo)}", f"{s.iloc[-1]:,.0f}".replace(",", "."), f"máx. del año: {s.max():,.0f} ({nombre_mes(s.idxmax())})".replace(",", "."), delta_color="off")
-    leerlo("las cuentas alcanzadas son personas distintas dentro de cada mes y no se suman entre meses. Meta no da las bajas de Instagram.")
 
-# ───────────────────────── 5. Facebook
-elif pagina.startswith("5"):
-    st.title("Facebook")
-    s = serie("FB", "alcance_mes")
-    sin = [pubs.get(m, 0) == 0 or False for m in s.index]
-    fbp = muro[muro["red_medida"] == "FB"].groupby("mes").size()
-    sin = [m not in fbp.index for m in s.index]
-    top = muro[muro["red_medida"] == "FB"].groupby("mes")["espectadores"].max()
-    fig = go.Figure()
-    fig.add_bar(x=[nombre_mes(m) for m in s.index], y=s.values, marker_color=[FB_L if x else FB for x in sin],
-                name="Espectadores del mes", text=[f"{v:,.0f}".replace(",", ".") for v in s.values], textposition="outside")
-    fig.add_scatter(x=[nombre_mes(m) for m in top.index], y=top.values, mode="markers", name="Publicación más vista",
-                    marker=dict(color=NAVY, size=9, line=dict(color="white", width=1)))
-    st.plotly_chart(layout(fig, "¿De qué depende el alcance de Facebook?", 440), width="stretch")
-    st.caption("Azul claro: meses sin publicaciones propias en el muro de Facebook según el contenido leído.")
-    leerlo("los espectadores de una publicación cuentan toda su vida y pueden seguir sumando después de su mes; "
-           "por eso en abril la más vista supera al total mensual. Mayo y julio son cifras que Meta muestra redondeadas.")
 
-# ───────────────────────── 6. Contenido
-elif pagina.startswith("6"):
+def contenido_vista():
     st.title("Contenido que mejor funcionó")
     c1, c2 = st.columns(2)
     met = c1.selectbox("Métrica del ranking", ["visualizaciones", "interacciones", "seguidores"], format_func=str.capitalize)
@@ -270,8 +381,9 @@ elif pagina.startswith("6"):
     st.markdown("<div class='nota'>Son 17 casos con temas distintos y Meta no permite saber si una misma persona vio la publicación en las dos redes. "
                 "Por eso no cabe decir que compartir en ambas rinda más o menos; sí se puede decir qué aporta cada red.</div>", unsafe_allow_html=True)
 
-# ───────────────────────── 7. Audiencia
-else:
+
+
+def audiencia_vista():
     st.title("Audiencia")
     a = D["audiencia"]
     seg = a[a["dimension"] == "Seguidores totales"].set_index("red")["valor"]
@@ -313,3 +425,14 @@ else:
     st.markdown(f"**Facebook** ganó {sf['fb_altas'].sum()} seguidores y perdió {sf['fb_bajas'].sum()} entre enero y noviembre: **{sf['fb_netos'].sum():+d}** netos. "
                 f"**Instagram** pasó de {si['seguidores'].iloc[0]} (31 dic 2025, informe de BIOK) a {si['seguidores'].iloc[-1]} hoy: "
                 f"**{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d}**. Meta no da las bajas de Instagram.")
+
+
+pg = st.navigation([
+    st.Page(estado_mes, title="Estado del mes", url_path="estado", default=True),
+    st.Page(tendencia, title="Tendencia", url_path="tendencia"),
+    st.Page(ritmo, title="Ritmo", url_path="ritmo"),
+    st.Page(contenido_vista, title="Contenido", url_path="contenido"),
+    st.Page(audiencia_vista, title="Audiencia", url_path="audiencia"),
+], position="top")
+pg.run()
+st.caption("Fuente: Meta Business Suite, solo lectura. Datos hasta el 30 de noviembre de 2026 (audiencia a 10 de diciembre).")
