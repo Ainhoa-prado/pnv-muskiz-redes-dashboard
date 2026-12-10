@@ -19,17 +19,50 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "
 st.set_page_config(page_title="Redes PNV Muskiz", page_icon="📊", layout="wide")
 st.markdown(
     f"""<style>
+    [data-testid="stApp"] {{ background: #F3F6F9; }}
     .block-container {{ max-width: 1200px; padding-top: 4.5rem; }}
     h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.01em; }}
     [data-testid="stHeaderActionElements"] {{ display: none; }}
+    [data-testid="stVerticalBlockBorderWrapper"] {{ background:#FFFFFF; border:1px solid #E3E8EE;
+        border-radius: 14px; box-shadow: 0 1px 2px rgba(27,42,74,.04), 0 6px 18px rgba(27,42,74,.05); }}
     div[data-testid="stMetric"] {{ border-radius: 8px; }}
-    .nota {{ background:#F6F7F9; border-left:3px solid #E2A63A; padding:8px 12px;
-        font-size:0.9rem; border-radius:4px; }}
+    .nota {{ background:#FFFFFF; border:1px solid #E3E8EE; border-left:3px solid #E2A63A; padding:8px 12px;
+        font-size:0.9rem; border-radius:8px; }}
     .titular {{ font-size:1.15rem; line-height:1.5; color:{NAVY}; margin:0.2rem 0 1.2rem; }}
     .titular b.ig {{ color:{IG}; }} .titular b.fb {{ color:{FB}; }}
-    .aviso {{ border:1px solid #E3E6EB; border-left:3px solid #E2A63A; border-radius:6px;
+    .aviso {{ background:#FFFFFF; border:1px solid #E3E8EE; border-left:3px solid #E2A63A; border-radius:8px;
         padding:10px 14px; margin-bottom:8px; color:{NAVY}; font-size:0.95rem; }}
     .rango {{ font-size:0.78rem; color:{GREY}; margin:-6px 0 14px; }}
+    .banner {{ position:relative; overflow:hidden; border-radius:18px; padding:34px 38px; margin-bottom:22px; color:#fff;
+        background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 1.5px) 0 0/18px 18px,
+                    linear-gradient(135deg, #121D36 0%, #1B2A4A 55%, #27406B 100%);
+        box-shadow: 0 14px 32px rgba(27,42,74,.22); }}
+    .banner::before {{ content:""; position:absolute; right:-70px; top:-90px; width:320px; height:320px; border-radius:50%;
+        background: rgba(226,166,58,.12); }}
+    .banner::after {{ content:""; position:absolute; right:150px; bottom:-130px; width:260px; height:260px; border-radius:50%;
+        background: rgba(255,255,255,.06); }}
+    .banner .fila {{ position:relative; z-index:1; display:flex; align-items:center; gap:22px; }}
+    .logo {{ width:64px; height:64px; border-radius:50%; background:#E2A63A; color:{NAVY}; display:flex; align-items:center;
+        justify-content:center; font-weight:800; font-size:1.15rem; letter-spacing:.02em; box-shadow:0 0 0 6px rgba(226,166,58,.25); }}
+    .banner h1 {{ color:#fff; font-size:2.15rem; margin:0; line-height:1.1; padding:0; }}
+    .banner .sub {{ color:#C9D3E3; font-size:1rem; margin-top:6px; }}
+    .banner .fecha {{ margin-left:auto; text-align:right; }}
+    .chip {{ display:inline-block; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:5px 14px; font-size:.85rem; color:#fff; }}
+    .chip.ambar {{ background:#E2A63A; border-color:#E2A63A; color:{NAVY}; font-weight:700; }}
+    @media (max-width: 640px) {{ .banner {{ padding:24px 20px; }} .banner .fila {{ flex-wrap:wrap; gap:14px; }}
+        .banner .fecha {{ margin-left:0; text-align:left; }} .banner h1 {{ font-size:1.6rem; }} }}
+    .logo {{ flex:none; }}
+    .tile {{ background:#fff; border-radius:14px; overflow:hidden; border:1px solid #E3E8EE;
+        box-shadow: 0 1px 2px rgba(27,42,74,.04), 0 6px 18px rgba(27,42,74,.06); height:100%; }}
+    .tile-h {{ background:{NAVY}; color:#fff; font-size:.8rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:11px 16px; }}
+    .tile-h.ig {{ border-bottom:3px solid {IG}; }} .tile-h.fb {{ border-bottom:3px solid {FB}; }}
+    .tile-b {{ display:flex; align-items:center; justify-content:space-between; padding:16px; gap:10px; }}
+    .tile-n {{ font-size:2.1rem; font-weight:700; color:{NAVY}; line-height:1.1; font-variant-numeric: tabular-nums; }}
+    .tile-d {{ font-size:.85rem; margin-top:6px; color:{GREY}; }}
+    .ico {{ width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }}
+    .ico svg {{ width:24px; height:24px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
+    .tarjeta-nav {{ font-weight:700; color:{NAVY}; font-size:1.05rem; margin-bottom:2px; }}
+    .tarjeta-nav small {{ display:block; font-weight:400; color:{GREY}; font-size:.88rem; margin-top:2px; min-height:2.7em; }}
     </style>""",
     unsafe_allow_html=True,
 )
@@ -117,7 +150,7 @@ def grafico_kpi(s, color, mes):
                     marker=dict(color=color, size=11, line=dict(color="white", width=2)), hoverinfo="skip", showlegend=False)
     fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
     fig.update_yaxes(visible=False, range=[-float(s.max()) * 0.06, float(s.max()) * 1.15], fixedrange=True)
-    fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="white", paper_bgcolor="white")
+    fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
 
@@ -177,6 +210,86 @@ def avisos(items, mes):
             lado = "por debajo" if v < q1 else "por encima"
             out.append((abs(v - ss.median()) / max(ss.median(), 1), f"<b>{nombre}</b>: {fmt_n(v)}, {lado} del rango habitual ({fmt_n(q1)}–{fmt_n(q3)})."))
     return [t for _, t in sorted(out, reverse=True)[:3]]
+
+
+ICONOS = {
+    "ojo": '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+    "usuarios": '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
+    "corazon": '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
+    "grafico": '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
+    "calendario": '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    "imagen": '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
+}
+PAGES = {}
+
+
+def tile(rotulo, red, numero, delta, icono, color):
+    return (f"<div class='tile'><div class='tile-h {red}'>{rotulo}</div><div class='tile-b'><div>"
+            f"<div class='tile-n'>{numero}</div><div class='tile-d'>{delta}</div></div>"
+            f"<div class='ico' style='background:{color}'>{ICONOS[icono]}</div></div></div>")
+
+
+def delta_txt(v, prev, mes_prev):
+    if prev is None or prev < 20:
+        return f"mes anterior ({mes_prev}): {fmt_n(prev)}" if prev is not None else "&nbsp;"
+    d = (v - prev) / prev
+    col = UP if d > 0 else DOWN if d < 0 else GREY
+    return f"<span style='color:{col};font-weight:600'>{'▲' if d > 0 else '▼' if d < 0 else '•'} {d:+.0%}</span> vs {mes_prev}"
+
+
+def portada():
+    meses = sorted(mens["mes"].unique())
+    mes, prev_m = meses[-1], meses[-2]
+    ig_r, fb_r = serie("IG", "alcance_mes"), serie("FB", "alcance_mes")
+    ig_i, fb_i = serie("IG", "interacciones"), serie("FB", "interacciones")
+    a = D["audiencia"]
+    seg = a[a["dimension"] == "Seguidores totales"].set_index("red")["valor"]
+    si, sf = D["seguidores_ig"].sort_values("fecha"), D["seguidores_fb"]
+    pm = nombre_mes(prev_m).lower()
+    st.markdown(
+        f"<div class='banner'><div class='fila'><div class='logo'>PNV</div><div>"
+        f"<h1>Redes sociales</h1><div class='sub'>EAJ-PNV Muskiz · Instagram y Facebook</div></div>"
+        f"<div class='fecha'><span class='chip ambar'>{nombre_mes(mes)} 2026</span><br>"
+        f"<span class='chip' style='margin-top:8px'>Datos de Meta Business Suite</span></div></div></div>",
+        unsafe_allow_html=True)
+    cols = st.columns(4)
+    tiles = [
+        tile("Instagram · alcance", "ig", fmt_n(ig_r[mes]), delta_txt(ig_r[mes], ig_r[prev_m], pm), "ojo", IG),
+        tile("Facebook · alcance", "fb", fmt_n(fb_r[mes]), delta_txt(fb_r[mes], fb_r[prev_m], pm), "ojo", FB),
+        tile("Seguidores Instagram", "ig", fmt_n(seg["IG"]), f"<span style='color:{UP};font-weight:600'>▲ {si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d}</span> en lo que va de año", "usuarios", IG),
+        tile("Seguidores Facebook", "fb", fmt_n(seg["FB"]), f"<span style='color:{UP};font-weight:600'>▲ {sf['fb_netos'].sum():+d}</span> en lo que va de año", "usuarios", FB),
+    ]
+    for c, t in zip(cols, tiles):
+        c.markdown(t, unsafe_allow_html=True)
+    st.write("")
+    izq, der = st.columns([3, 2])
+    with izq:
+        with st.container(border=True):
+            st.markdown("<div class='tarjeta-nav'>El mes en una frase<small>Se calcula con los datos de cada mes</small></div>", unsafe_allow_html=True)
+            titular_vista(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r, mes)}.<br>"
+                          f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r, mes)}.")
+    with der:
+        with st.container(border=True):
+            st.markdown("<div class='tarjeta-nav'>Alcance en el año<small>Instagram y Facebook, cada uno con su escala</small></div>", unsafe_allow_html=True)
+            c1, c2 = st.columns(2)
+            for c_, s_, col_, k_ in ((c1, ig_r, IG, "p_ig"), (c2, fb_r, FB, "p_fb")):
+                f_ = grafico_serie(s_, col_, 110, resaltar=mes)
+                f_.update_xaxes(showticklabels=False)
+                f_.update_layout(margin=dict(l=4, r=36, t=6, b=0))
+                c_.plotly_chart(f_, width="stretch", config={"displayModeBar": False}, key=k_)
+    st.subheader("Explorar")
+    accesos = [("estado", "grafico", "Estado del mes", "¿Cómo vamos este mes?"),
+               ("tendencia", "ojo", "Tendencia", "¿Es normal lo que pasó?"),
+               ("ritmo", "calendario", "Ritmo", "¿Cuándo publicamos y qué efecto tiene?"),
+               ("contenido", "imagen", "Contenido", "¿Qué publicaciones funcionan?"),
+               ("audiencia", "usuarios", "Audiencia", "¿Quién nos sigue?")]
+    cols = st.columns(len(accesos))
+    for c, (clave, ico, tit, preg) in zip(cols, accesos):
+        with c.container(border=True):
+            st.markdown(f"<div class='ico' style='background:{NAVY};margin-bottom:10px'>{ICONOS[ico]}</div>"
+                        f"<div class='tarjeta-nav'>{tit}<small>{preg}</small></div>", unsafe_allow_html=True)
+            if clave in PAGES:
+                st.page_link(PAGES[clave], label="Abrir →")
 
 
 def estado_mes():
@@ -265,7 +378,7 @@ def grafico_serie(s, color, alto=190, resaltar=None):
                         hoverinfo="skip", showlegend=False, cliponaxis=False)
     fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
     fig.update_yaxes(visible=False, range=[-top * 0.16, top * 1.2], fixedrange=True)
-    fig.update_layout(height=alto, margin=dict(l=4, r=4, t=6, b=0), plot_bgcolor="white", paper_bgcolor="white")
+    fig.update_layout(height=alto, margin=dict(l=4, r=4, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     return fig
 
 
@@ -549,12 +662,14 @@ def audiencia_vista():
                "el dato inicial de Instagram (31 dic 2025) es del informe de BIOK.")
 
 
-pg = st.navigation([
-    st.Page(estado_mes, title="Estado del mes", url_path="estado", default=True),
-    st.Page(tendencia, title="Tendencia", url_path="tendencia"),
-    st.Page(ritmo, title="Ritmo", url_path="ritmo"),
-    st.Page(contenido_vista, title="Contenido", url_path="contenido"),
-    st.Page(audiencia_vista, title="Audiencia", url_path="audiencia"),
-], position="top")
+PAGES.update({
+    "portada": st.Page(portada, title="Portada", url_path="portada", default=True),
+    "estado": st.Page(estado_mes, title="Estado del mes", url_path="estado"),
+    "tendencia": st.Page(tendencia, title="Tendencia", url_path="tendencia"),
+    "ritmo": st.Page(ritmo, title="Ritmo", url_path="ritmo"),
+    "contenido": st.Page(contenido_vista, title="Contenido", url_path="contenido"),
+    "audiencia": st.Page(audiencia_vista, title="Audiencia", url_path="audiencia"),
+})
+pg = st.navigation(list(PAGES.values()), position="top")
 pg.run()
 st.caption("Fuente: Meta Business Suite, solo lectura. Datos hasta el 30 de noviembre de 2026 (audiencia a 10 de diciembre).")

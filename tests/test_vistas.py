@@ -7,7 +7,7 @@ from streamlit.testing.v1 import AppTest
 RAIZ = Path(__file__).resolve().parent.parent
 FUENTE = (RAIZ / "app.py").read_text(encoding="utf-8")
 CORTE = FUENTE.index("pg = st.navigation")
-VISTAS = ["estado_mes", "tendencia", "ritmo", "contenido_vista", "audiencia_vista"]
+VISTAS = ["portada", "estado_mes", "tendencia", "ritmo", "contenido_vista", "audiencia_vista"]
 
 
 def ejecutar(vista):
@@ -33,3 +33,9 @@ def test_estado_mes_cifras_clave():
     assert "2.525 cuentas alcanzadas" in texto
     assert "247 espectadores" in texto
     assert "el valor más bajo en lo que va de año" in texto
+
+
+def test_portada_contenido():
+    at = ejecutar("portada")
+    texto = " ".join(m.value for m in at.markdown)
+    assert "Redes sociales" in texto and "2.525" in texto and "685" in texto and "931" in texto

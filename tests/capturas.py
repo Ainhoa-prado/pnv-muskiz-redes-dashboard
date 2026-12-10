@@ -15,7 +15,7 @@ from playwright.sync_api import sync_playwright
 RAIZ = Path(__file__).resolve().parent.parent
 SALIDA = Path(sys.argv[1] if len(sys.argv) > 1 else RAIZ / "capturas")
 PUERTO = 8599
-VISTAS = [("estado", ""), ("tendencia", "tendencia"), ("ritmo", "ritmo"),
+VISTAS = [("portada", ""), ("estado", "estado"), ("tendencia", "tendencia"), ("ritmo", "ritmo"),
           ("contenido", "contenido"), ("audiencia", "audiencia")]
 ANCHOS = {"escritorio": 1280, "movil": 420}
 
