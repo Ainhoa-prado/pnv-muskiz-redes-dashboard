@@ -355,14 +355,16 @@ def estado_mes():
     else:
         st.caption("Ningún indicador principal sale de su rango habitual este mes.")
 
-    with st.expander("Segundo nivel · seguidores y publicaciones"):
+    st.subheader("Seguidores y publicaciones")
+    with st.container():
         x, y, z = st.columns(3)
         sn = serie("IG", "seguidores_nuevos")
         x.metric("Instagram · seguidores nuevos", fmt_n(sn[mes]), f"mes anterior: {fmt_n(sn.shift(1)[mes])}" if mes != meses[0] else None, delta_color="off")
         sf = D["seguidores_fb"].set_index("mes")
         y.metric("Facebook · altas / bajas", f"{sf.loc[mes, 'fb_altas']} / {sf.loc[mes, 'fb_bajas']}", f"netos {sf.loc[mes, 'fb_netos']:+d}", delta_color="off")
         z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)))
-    with st.expander("Detalle · visualizaciones, visitas y clics"):
+    st.subheader("Visualizaciones, visitas y clics")
+    with st.container():
         rows = []
         for r_, n_ in (("IG", "Instagram"), ("FB", "Facebook")):
             m_ = mens[(mens["red"] == r_) & (mens["mes"] == mes)].iloc[0]
@@ -428,7 +430,8 @@ def tendencia():
             st.plotly_chart(grafico_serie(sf, FB, resaltar=ultimo), width="stretch", config={"displayModeBar": False})
     leerlo("cuentas alcanzadas (Instagram) y espectadores (Facebook) no son la misma métrica y no se suman entre meses ni entre redes. "
            "Mayo y julio de Facebook son cifras que Meta muestra redondeadas. Meta no da las bajas de Instagram.")
-    with st.expander("Más indicadores · visualizaciones, visitas y clics"):
+    st.subheader("Más indicadores · visualizaciones, visitas y clics")
+    with st.container():
         for campo, nombre in (("visualizaciones", "Visualizaciones"), ("visitas", "Visitas al perfil"), ("clics_enlace", "Clics en el enlace")):
             c1, c2 = st.columns(2)
             with c1:
