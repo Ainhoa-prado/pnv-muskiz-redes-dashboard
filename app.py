@@ -6,6 +6,7 @@ Ninguna métrica sale de fuera de esos ficheros.
 """
 from pathlib import Path
 
+import re
 import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
@@ -14,6 +15,7 @@ DATA = Path(__file__).parent / "fuente_unica" / "csv"   # fuente única (informe
 IG, FB = "#2E8B5E", "#4F86C6"
 IG_L, FB_L = "#A9D6BF", "#B9D0EA"
 UP, DOWN, NAVY, GREY = "#6BA43A", "#D9534F", "#1B2A4A", "#6E7A8C"
+MESES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
 MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov"]
 
 st.set_page_config(page_title="Redes PNV Muskiz", layout="wide")
@@ -471,71 +473,98 @@ def tendencia():
                  (serie("FB", campo), f"Facebook · {campo_sel.lower()}", FB, FB_CLARO, False)], f"otros_{campo}")
 
 
+def _limpio(t, n=26):
+    t = re.sub(r"[^\w\s.,;:¿?¡!()%€/-]", "", str(t)).strip()
+    return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+
+
 def ritmo():
     st.title("Ritmo de publicación")
-    st.caption("¿Qué días se concentra la actividad y cuánto tiene que ver con publicar?")
+    st.caption("¿Se nota publicar en las visualizaciones? Del 1 de enero al 10 de diciembre de 2026.")
     f = dia.copy()
     f["total"] = f["ig_visualizaciones"] + f["fb_visualizaciones"]
-    f["lunes"] = f["fecha"] - pd.to_timedelta(f["fecha"].dt.dayofweek, unit="D")
-    f["dsem"] = f["fecha"].dt.dayofweek
-    dias = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"]
-    z = f.pivot(index="dsem", columns="lunes", values="total").reindex(range(7))
-    pub = muro.drop_duplicates("fecha").copy()
-    pub["lunes"] = pub["fecha"] - pd.to_timedelta(pub["fecha"].dt.dayofweek, unit="D")
-    pub["dsem"] = pub["fecha"].dt.dayofweek
-    tope = float(f["total"].quantile(0.95))
-    fig = go.Figure(go.Heatmap(
-        z=z.values, x=z.columns, y=[dias[i] for i in z.index], zmin=0, zmax=tope, xgap=2, ygap=2,
-        colorscale=[[0, "#F1F3F6"], [1, NAVY]], showscale=False, hovertemplate="%{x|%d %b}: %{z:,.0f} visualizaciones<extra></extra>"))
-    fig.add_scatter(x=pub["lunes"], y=[dias[i] for i in pub["dsem"]], mode="markers", name="Publicación en el muro",
-                    marker=dict(symbol="circle", size=7, color="#E2A63A", line=dict(color="white", width=1)),
-                    hovertemplate="%{x|%d %b}: publicación<extra></extra>")
-    fig.update_yaxes(autorange="reversed", fixedrange=True)
-    ms = pd.date_range("2026-01-01", "2026-11-01", freq="MS")
-    fig.update_xaxes(tickvals=ms, ticktext=[MESES[m.month - 1].capitalize() for m in ms], fixedrange=True)
-    st.plotly_chart(layout(fig, "Calendario de actividad: visualizaciones por día (Instagram + Facebook)", 300), width="stretch")
-    st.caption("Cuanto más oscuro, más visualizaciones; el color se satura en el percentil 95 para que los picos no borren el resto. "
-               "Punto ámbar: día con publicación en el muro.")
-
     tot = f["total"]
     dias_pub = set(muro["fecha"]) | {x + pd.Timedelta(days=1) for x in muro["fecha"]}
     es_pub = f["fecha"].isin(dias_pub)
-    c1, c2, c3 = st.columns(3)
-    c1.metric("Días con publicación (o el siguiente)", f"{es_pub.sum()} ({es_pub.mean():.0%} del año)", border=True)
-    c2.metric("Parte de las visualizaciones", f"{tot[es_pub].sum() / tot.sum():.0%}", border=True)
-    c3.metric("Mediana diaria: con / sin publicación", f"{fmt_n(tot[es_pub].median())} / {fmt_n(tot[~es_pub].median())}", border=True)
+    parte = tot[es_pub].sum() / tot.sum()
+    titular_vista(f"Los días con publicación en el muro (o el siguiente) son el <b>{es_pub.mean():.0%}</b> del año, "
+                  f"pero reúnen el <b>{parte:.0%}</b> de las visualizaciones.")
 
-    orden = tot.sort_values(ascending=False).reset_index(drop=True)
-    acum = orden.cumsum() / orden.sum() * 100
-    x = (orden.index + 1) / len(orden) * 100
+    # Gráfico principal: visualizaciones por día, con las publicaciones marcadas
+    top = float(tot.max())
     fig = go.Figure()
-    fig.add_scatter(x=[0, 100], y=[0, 100], mode="lines", line=dict(color="#B7BEC9", dash="dot"), name="Reparto uniforme", hoverinfo="skip")
-    fig.add_scatter(x=x, y=acum, mode="lines", line=dict(color=NAVY, width=3), name="Reparto real",
-                    hovertemplate="El %{x:.0f} % de los días reúne el %{y:.0f} % de las visualizaciones<extra></extra>")
-    fig.update_xaxes(title="% de los días, de más a menos visualizaciones", ticksuffix=" %", fixedrange=True)
-    fig.update_yaxes(title="% acumulado de visualizaciones", ticksuffix=" %", fixedrange=True, gridcolor="#E9ECF0")
-    cA, cB = st.columns([3, 2])
-    with cA:
-        st.plotly_chart(layout(fig, "¿Cuánta actividad concentran los mejores días?", 360), width="stretch")
-    with cB:
-        p10 = acum[int(len(orden) * 0.10) - 1]
-        p20 = acum[int(len(orden) * 0.20) - 1]
+    fig.add_bar(x=f["fecha"], y=f["ig_visualizaciones"], name="Instagram", marker_color=IG,
+                hovertemplate="%{x|%d %b}: %{y:,.0f} en Instagram<extra></extra>")
+    fig.add_bar(x=f["fecha"], y=f["fb_visualizaciones"], name="Facebook", marker_color=FB,
+                hovertemplate="%{x|%d %b}: %{y:,.0f} en Facebook<extra></extra>")
+    pub = muro.drop_duplicates("fecha")
+    fig.add_scatter(x=pub["fecha"], y=[-top * 0.045] * len(pub), mode="markers", name="Publicación en el muro",
+                    marker=dict(symbol="diamond", size=9, color="#E2A63A", line=dict(color="white", width=1)),
+                    hovertemplate="%{x|%d %b}: publicación en el muro<extra></extra>")
+    vistos = set()
+    for _, r in f.nlargest(8, "total").iterrows():
+        if len(vistos) >= 4:
+            break
+        cand = muro[muro["fecha"].isin([r["fecha"], r["fecha"] - pd.Timedelta(days=1)])].sort_values("visualizaciones", ascending=False)
+        if len(cand) and cand.iloc[0]["titulo"] not in vistos:
+            vistos.add(cand.iloc[0]["titulo"])
+            fig.add_annotation(x=r["fecha"], y=r["total"], text=_limpio(cand.iloc[0]["titulo"]), showarrow=True, arrowhead=0,
+                               arrowcolor="#9AA5B5", ax=0, ay=-26, font=dict(size=11, color=NAVY), bgcolor="white", borderpad=2)
+    ms = pd.date_range(f["fecha"].min().replace(day=1), f["fecha"].max(), freq="MS")
+    fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[m.month - 1] for m in ms], tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+    fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
+                     range=[-top * 0.09, top * 1.2])
+    fig.update_layout(barmode="stack", bargap=0.15, height=430, margin=dict(l=4, r=8, t=40, b=0), plot_bgcolor="rgba(0,0,0,0)",
+                      paper_bgcolor="rgba(0,0,0,0)", separators=",.", font=dict(color=GREY),
+                      legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)))
+    with st.container(border=True):
+        rotulo("Visualizaciones por día", NAVY)
+        st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
+        st.caption("Rombo ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones.")
+
+    c1, c2 = st.columns(2)
+    with c1:
+        with st.container(border=True):
+            rotulo("Un día con publicación frente a uno sin ella", NAVY)
+            valores = [float(tot[es_pub].median()), float(tot[~es_pub].median())]
+            fb_ = go.Figure(go.Bar(x=["Con publicación (o el día siguiente)", "Sin publicación"], y=valores,
+                                   marker_color=[NAVY, "#C2C9D1"], text=[fmt_n(v) for v in valores], textposition="outside",
+                                   textfont=dict(size=14, color=NAVY), cliponaxis=False, hoverinfo="skip"))
+            fb_.update_xaxes(tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+            fb_.update_yaxes(visible=False, range=[0, max(valores) * 1.2], fixedrange=True)
+            fb_.update_layout(height=320, margin=dict(l=4, r=4, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                              bargap=0.45, separators=",.")
+            st.plotly_chart(fb_, width="stretch", config={"displayModeBar": False})
+            st.caption("Visualizaciones de un día típico (mediana de los días de cada tipo).")
+    with c2:
         top20 = f.nlargest(20, "total")
-        st.metric("Visualizaciones que reúne el 10 % de los días con más actividad", f"{p10:.0f} %", border=True)
-        st.metric("Visualizaciones que reúne el 20 % de los días con más actividad", f"{p20:.0f} %", border=True)
-        st.caption(f"De los 20 días con más visualizaciones, {top20['fecha'].isin(dias_pub).sum()} coinciden con una publicación en el muro (o el día siguiente).")
+        with st.container(border=True):
+            rotulo("Los 20 días con más visualizaciones", NAVY)
+            n_ = int(top20["fecha"].isin(dias_pub).sum())
+            fc = go.Figure(go.Bar(x=["Con publicación (o el día siguiente)", "Sin publicación"], y=[n_, 20 - n_],
+                                  marker_color=[NAVY, "#C2C9D1"], text=[n_, 20 - n_], textposition="outside",
+                                  textfont=dict(size=14, color=NAVY), cliponaxis=False, hoverinfo="skip"))
+            fc.update_xaxes(tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+            fc.update_yaxes(visible=False, range=[0, 22], fixedrange=True)
+            fc.update_layout(height=320, margin=dict(l=4, r=4, t=10, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
+                             bargap=0.45)
+            st.plotly_chart(fc, width="stretch", config={"displayModeBar": False})
+            st.caption("De los 20 mejores días, cuántos coinciden con una publicación en el muro.")
 
     ia = serie("IG", "interacciones")
-    xs = pubs.reindex(ia.index, fill_value=0)
-    fig = go.Figure()
-    fig.add_scatter(x=xs.values, y=ia.values, mode="markers+text", text=[nombre_mes(m) for m in ia.index], textposition="top center",
-                    marker=dict(color=IG, size=12, line=dict(color="white", width=2)), hovertemplate="%{text}: %{x} publicaciones, %{y} interacciones<extra></extra>")
-    fig.update_xaxes(title="Publicaciones en el muro del mes", dtick=1, fixedrange=True)
-    fig.update_yaxes(title="Interacciones en Instagram", fixedrange=True, gridcolor="#E9ECF0")
-    st.plotly_chart(layout(fig, "¿Más publicaciones, más interacciones?", 380), width="stretch")
-    rho = pd.Series(xs.values).corr(pd.Series(ia.values), method="spearman")
-    leerlo(f"cada punto es un mes (n = {len(ia)}). La correlación de rangos es {f'{rho:.2f}'.replace('.', ',')}: los meses con más publicaciones "
-           "tienden a tener más interacciones. Es una asociación con pocos meses; por sí sola no demuestra que publicar más las genere.")
+    xs = pubs.reindex(ia.index, fill_value=0).astype(float)
+    st.subheader("¿Más publicaciones, más reacciones?")
+    c3, c4 = st.columns(2)
+    for c, sr, tit, col, claro, k in ((c3, xs, "Publicaciones en el muro, por mes", "#E2A63A", "#F1D9A0", "r_pub"),
+                                      (c4, ia, "Reacciones en Instagram, por mes", IG, IG_CLARO, "r_int")):
+        with c:
+            with st.container(border=True):
+                rotulo(tit, col if col != "#E2A63A" else "#B7801A")
+                st.plotly_chart(grafico_barras(sr, col, claro, 320, resaltar=ultimo), width="stretch",
+                                config={"displayModeBar": False}, key=k)
+    rho = xs.corr(ia, method="spearman")
+    leerlo(f"los meses con más publicaciones tienden a tener más reacciones en Instagram (correlación de rangos {f'{rho:.2f}'.replace('.', ',')}, "
+           f"con solo {len(ia)} meses). Es una asociación: no demuestra que publicar más las genere.")
 
 
 PLURAL = {"Foto": "Fotos", "Reel": "Reels", "Multimedia": "Publicaciones multimedia", "Secuencia": "Secuencias", "Historia": "Historias"}
