@@ -1,5 +1,4 @@
-streamlit>=1.50
 pandas
 plotly
 scipy
-pydeck
+streamlit>=1.50
