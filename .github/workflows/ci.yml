@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rediseno-fase-1]
+  pull_request:
+
+jobs:
+  pruebas-y-capturas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-dev.txt
+      - name: Instalar dependencias
+        run: pip install -r requirements-dev.txt
+      - name: Pruebas de las vistas
+        run: python -m pytest -q
+      - name: Instalar navegador
+        run: python -m playwright install --with-deps chromium
+      - name: Capturas de pantalla de cada vista
+        run: python tests/capturas.py capturas
+      - name: Subir capturas
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: capturas
+          path: capturas/
+          if-no-files-found: ignore

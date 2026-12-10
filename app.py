@@ -19,7 +19,7 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "
 st.set_page_config(page_title="Redes PNV Muskiz", page_icon="📊", layout="wide")
 st.markdown(
     f"""<style>
-    .block-container {{ max-width: 1200px; padding-top: 2.2rem; }}
+    .block-container {{ max-width: 1200px; padding-top: 4.5rem; }}
     h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.01em; }}
     [data-testid="stHeaderActionElements"] {{ display: none; }}
     div[data-testid="stMetric"] {{ border-radius: 8px; }}
@@ -104,20 +104,20 @@ def fmt_n(x):
     return f"{x:,.0f}".replace(",", ".")
 
 
-def posicion(s, color, mes):
-    """Barra de posición: dónde cae el mes dentro del rango de los meses disponibles."""
-    lo, hi, med = s.min(), s.max(), s.median()
-    q1, q3 = s.quantile(0.25), s.quantile(0.75)
-    v = s[mes]
+def grafico_kpi(s, color, mes):
+    """Serie mensual en el color de la red, banda del rango habitual (percentiles 25-75), mes típico y mes elegido."""
+    q1, q3, med = s.quantile(0.25), s.quantile(0.75), s.median()
+    xs = [nombre_mes(m) for m in s.index]
     fig = go.Figure()
-    fig.add_shape(type="line", x0=lo, x1=hi, y0=0, y1=0, line=dict(color="#D5DAE1", width=2))
-    fig.add_shape(type="rect", x0=q1, x1=q3, y0=-0.18, y1=0.18, fillcolor="#E3E6EB", line_width=0)
-    fig.add_shape(type="line", x0=med, x1=med, y0=-0.3, y1=0.3, line=dict(color=GREY, width=2))
-    fig.add_scatter(x=[v], y=[0], mode="markers", marker=dict(color=color, size=13, line=dict(color="white", width=2)),
-                    hovertemplate=f"{fmt_n(v)}<extra></extra>", showlegend=False)
-    fig.update_xaxes(visible=False, range=[lo - (hi - lo) * 0.04, hi + (hi - lo) * 0.04])
-    fig.update_yaxes(visible=False, range=[-1, 1])
-    fig.update_layout(height=44, margin=dict(l=0, r=0, t=0, b=0), plot_bgcolor="white", paper_bgcolor="white")
+    fig.add_hrect(y0=q1, y1=q3, fillcolor="#EEF0F4", line_width=0, layer="below")
+    fig.add_hline(y=med, line=dict(color="#B7BEC9", width=1, dash="dot"), layer="below")
+    fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=2.5),
+                    hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False)
+    fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
+                    marker=dict(color=color, size=11, line=dict(color="white", width=2)), hoverinfo="skip", showlegend=False)
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
+    fig.update_yaxes(visible=False, range=[-float(s.max()) * 0.06, float(s.max()) * 1.15], fixedrange=True)
+    fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="white", paper_bgcolor="white")
     return fig
 
 
@@ -137,20 +137,28 @@ def frase_posicion(s, mes):
 
 
 def kpi(titulo, s, color, mes, ayuda):
-    """Tarjeta principal: valor, miniatura del año, variación (solo si la base es suficiente) y posición."""
+    """Tarjeta principal: valor, comparación con el mes anterior, serie del año con su banda habitual y contexto."""
     ss = s.loc[:mes]
     v = ss[mes]
     idx = list(ss.index).index(mes)
-    prev = ss.iloc[idx - 1] if idx > 0 else None
-    delta, dcol = None, "off"
-    if prev is not None and prev >= 20:
-        delta, dcol = f"{(v - prev) / prev:+.0%} vs {nombre_mes(ss.index[idx - 1])}", "normal"
+    if idx > 0:
+        prev, pm = ss.iloc[idx - 1], nombre_mes(ss.index[idx - 1]).lower()
+        if prev >= 20:
+            d = (v - prev) / prev
+            col = UP if d > 0 else DOWN if d < 0 else GREY
+            flecha = "▲" if d > 0 else "▼" if d < 0 else "•"
+            comp = f"vs {pm}: {fmt_n(prev)} · <span style='color:{col}'>{flecha} {d:+.0%}</span>"
+        else:
+            comp = f"vs {pm}: {fmt_n(prev)} · base pequeña, sin porcentaje"
+    else:
+        comp = "primer mes con datos"
     with st.container(border=True):
-        st.metric(titulo, fmt_n(v), delta, delta_color=dcol, chart_data=ss.values, chart_type="line", help=ayuda)
-        st.plotly_chart(posicion(ss, color, mes), width="stretch", config={"displayModeBar": False})
+        st.metric(titulo, fmt_n(v), help=ayuda)
+        st.markdown(f"<div class='rango' style='margin:-10px 0 4px'>{comp}</div>", unsafe_allow_html=True)
+        st.plotly_chart(grafico_kpi(ss, color, mes), width="stretch", config={"displayModeBar": False})
         st.markdown(
-            f"<div class='rango'>{frase_posicion(ss, mes)} · rango del año {fmt_n(ss.min())}–{fmt_n(ss.max())}, "
-            f"mes típico {fmt_n(ss.median())}</div>", unsafe_allow_html=True)
+            f"<div class='rango'>{frase_posicion(ss, mes)}<br>rango del año {fmt_n(ss.min())}–{fmt_n(ss.max())} · "
+            f"mes típico {fmt_n(ss.median())} · banda gris: rango habitual</div>", unsafe_allow_html=True)
 
 
 def avisos(items, mes):
