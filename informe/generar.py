@@ -55,11 +55,16 @@ def fecha_larga(f):
 
 def exportar(fig, nombre, ancho, alto=None, izq=None):
     fig.update_layout(font_family=FUENTE, paper_bgcolor="white", plot_bgcolor="white")
-    if izq is not None:   # espacio para las etiquetas del eje en barras horizontales
-        fig.update_layout(margin_l=izq)
-        fig.update_yaxes(automargin=False)
+    # Kaleido no aplica bien los márgenes automáticos de Plotly: sin márgenes fijos se cortan las etiquetas
+    # de los ejes (números a la izquierda, meses abajo). Se fijan aquí, con sitio de sobra.
+    eje_y = any(getattr(ax, "visible", None) is not False for ax in [fig.layout.yaxis])
+    fig.update_layout(margin_l=izq if izq is not None else (52 if eje_y else 12), margin_b=36, margin_r=14)
+    fig.update_xaxes(automargin=False)
+    fig.update_yaxes(automargin=False)
     if fig.layout.title and fig.layout.title.text:      # el título va en el texto del informe
         fig.update_layout(title_text="", margin_t=10)
+    if fig.layout.showlegend is not False and any(t.showlegend is not False and t.name for t in fig.data):
+        fig.update_layout(margin_t=max(fig.layout.margin.t or 0, 36))   # sitio para la leyenda
     fig.write_image(BUILD / "img" / f"{nombre}.pdf", width=ancho, height=alto or fig.layout.height, scale=1)
 
 

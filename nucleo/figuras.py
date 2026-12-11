@@ -122,8 +122,8 @@ def edad(m, alto=330):
         v = a["edad"][r]
         fig.add_bar(y=a["cats"], x=v.values, orientation="h", name=RED_N[r], marker_color=col, text=[f"{x:.0f} %" for x in v],
                     textposition="outside", textfont=dict(size=12, color=NAVY), cliponaxis=False, hoverinfo="skip")
-    fig.update_layout(barmode="group", height=alto, margin=dict(l=10, r=30, t=10, b=10), bargap=0.25,
-                      legend=dict(orientation="h", y=1.08, x=0, font=dict(size=13)), **TRANSP)
+    fig.update_layout(barmode="group", height=alto, margin=dict(l=10, r=30, t=36, b=10), bargap=0.25,
+                      legend=dict(orientation="h", y=1.02, yanchor="bottom", x=0, font=dict(size=13)), **TRANSP)
     fig.update_xaxes(visible=False, range=[0, max(a["edad"]["IG"].max(), a["edad"]["FB"].max()) * 1.25], fixedrange=True)
     fig.update_yaxes(autorange="reversed", fixedrange=True, tickfont=dict(size=13, color=NAVY))
     return fig
@@ -149,6 +149,6 @@ def fb_netos(m, alto=330):
     fig = barras([nombre_mes(x) for x in sf["mes"]], net.abs().values, [UP if v >= 0 else DOWN for v in net],
                  [("0" if v == 0 else f"{v:+.0f}") for v in net], "", alto, orient="v")
     fig.update_traces(y=net.values)
-    fig.update_yaxes(range=[min(net.min() * 1.6, -2), net.max() * 1.35], visible=False)
+    fig.update_yaxes(range=[min(net.min() * 3.5, -3.5), net.max() * 1.35], visible=False)
     fig.update_layout(margin=dict(l=10, r=10, t=10, b=10))
     return fig
