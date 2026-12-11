@@ -1,23 +1,22 @@
 """Componentes de interfaz reutilizables: titular narrativo, nota de lectura, tarjeta KPI con icono."""
 import streamlit as st
 
-import itertools
 
 from .tema import UP, DOWN, GREY
 
-_contador = itertools.count()
-
-
 def reiniciar():
-    """Reinicia la numeración de tarjetas al comienzo de cada ejecución, para que las claves sean estables."""
-    global _contador
-    _contador = itertools.count()
+    """Reinicia la numeración de tarjetas al comienzo de cada ejecución, para que las claves sean estables.
+    El contador vive en la sesión de cada visitante: con un contador global, dos personas abriendo la app
+    a la vez se lo reiniciaban la una a la otra y Streamlit fallaba con claves duplicadas."""
+    st.session_state["_n_tarjeta"] = 0
 
 
 def panel(padre=None, tono="claro"):
     """Contenedor con borde = tarjeta. La clave `card_N` es el ancla CSS (.st-key-card_N): en las versiones
     actuales de Streamlit el contenedor con borde no tiene un selector propio estable."""
-    return (padre if padre is not None else st).container(border=True, key=f"card_{tono}_{next(_contador)}")
+    n = st.session_state.get("_n_tarjeta", 0)
+    st.session_state["_n_tarjeta"] = n + 1
+    return (padre if padre is not None else st).container(border=True, key=f"card_{tono}_{n}")
 
 def fmt_n(x):
     return f"{x:,.0f}".replace(",", ".")
