@@ -11,6 +11,14 @@ import pandas as pd
 import plotly.graph_objects as go
 import streamlit as st
 
+# Streamlit no recarga los módulos propios ya importados cuando se actualiza el repositorio: sin esto, un app.py
+# nuevo puede convivir con un nucleo/datos.py o un estilo/tema.py antiguos y fallar al importar o verse a medias.
+import importlib
+import sys
+for _mod in ("nucleo.datos", "nucleo.figuras", "estilo.tema", "estilo.graficos", "estilo.componentes"):
+    if _mod in sys.modules:
+        importlib.reload(sys.modules[_mod])
+
 from estilo import tema
 from estilo.componentes import banner, rotulo, titulo_pagina, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
 from estilo.graficos import grafico_barras, grafico_kpi, nombre_mes
