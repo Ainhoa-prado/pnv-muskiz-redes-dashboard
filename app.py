@@ -12,77 +12,13 @@ import plotly.graph_objects as go
 import streamlit as st
 
 DATA = Path(__file__).parent / "fuente_unica" / "csv"   # fuente única (informe previo + exportaciones de Meta)
-IG, FB = "#2E8B5E", "#4F86C6"
-IG_L, FB_L = "#A9D6BF", "#B9D0EA"
-UP, DOWN, NAVY, GREY = "#6BA43A", "#D9534F", "#1B2A4A", "#6E7A8C"
-MESES_L = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"]
-MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov"]
+from estilo import tema
+from estilo.componentes import ICONOS, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
+from estilo.graficos import barras, grafico_barras, grafico_kpi, grafico_serie, layout, nombre_mes
+from estilo.tema import AMBAR, DOWN, FB, FB_CLARO, FB_L, GREY, IG, IG_CLARO, IG_L, MESES, MESES_L, NAVY, UP
 
 st.set_page_config(page_title="Redes PNV Muskiz", layout="wide")
-st.markdown(
-    f"""<style>
-    [data-testid="stApp"] {{ background:
-        radial-gradient(1000px 520px at 6% -8%, rgba(46,139,94,.075), transparent 62%),
-        radial-gradient(900px 480px at 100% -4%, rgba(79,134,198,.09), transparent 60%),
-        radial-gradient(700px 400px at 50% 110%, rgba(226,166,58,.06), transparent 60%),
-        linear-gradient(180deg, #F5F7FA 0%, #ECF0F5 100%); background-attachment: fixed; }}
-    [data-testid="stHeader"] {{ background: rgba(245,247,250,.72); backdrop-filter: none; border-bottom: 1px solid rgba(27,42,74,.06); }}
-    .block-container {{ max-width: 1480px; padding-top: 4rem; }}
-    h1, h2, h3 {{ color: {NAVY}; letter-spacing: -0.015em; font-weight: 600; line-height: 1.2; }}
-    h1 {{ font-size: 2.1rem; letter-spacing: -0.02em; margin-bottom: .15rem; }}
-    h2, h3 {{ font-size: 1.2rem; margin-top: 1.4rem; }}
-    [data-testid="stCaptionContainer"] {{ color: #6B778A; font-size: .875rem; line-height: 1.5; }}
-    [data-testid="stMetricValue"], [data-testid="stDataFrame"], .tile-n {{ font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }}
-    [data-testid="stMetricValue"] {{ font-weight: 500; letter-spacing: -0.02em; }}
-    [data-testid="stMetricLabel"] {{ color: #5B677A; font-weight: 500; }}
-    [data-testid="stHeaderActionElements"] {{ display: none; }}
-    [data-testid="stVerticalBlockBorderWrapper"] {{ background: linear-gradient(180deg, #FFFFFF 0%, #FBFCFD 100%);
-        border: 1px solid rgba(27,42,74,.075); border-radius: 16px;
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 1px rgba(27,42,74,.035),
-                    0 4px 12px -2px rgba(27,42,74,.045), 0 20px 36px -16px rgba(27,42,74,.07); }}
-    [data-testid="stVerticalBlockBorderWrapper"] [data-testid="stVerticalBlockBorderWrapper"] {{ box-shadow: none; background: transparent; border-radius: 12px; }}
-    .nota {{ background: linear-gradient(90deg, rgba(226,166,58,.10), rgba(226,166,58,.02) 60%); border:0; border-left:3px solid #D9A23C;
-        padding:10px 14px; font-size:0.95rem; border-radius:4px 10px 10px 4px; color:{NAVY}; }}
-    .titular {{ font-size:1.3rem; line-height:1.45; color:{NAVY}; margin:0.3rem 0 1.4rem; max-width:64ch; font-weight:500; letter-spacing:-0.01em; }}
-    .titular b {{ font-weight:600; }}
-    .titular b.ig {{ color:{IG}; }} .titular b.fb {{ color:{FB}; }}
-    .aviso {{ background: linear-gradient(90deg, rgba(226,166,58,.10), rgba(255,255,255,.9) 55%); border:1px solid rgba(27,42,74,.07);
-        border-left:3px solid #D9A23C; border-radius:4px 12px 12px 4px; padding:11px 16px; margin-bottom:8px; color:{NAVY}; font-size:0.95rem;
-        box-shadow: 0 1px 1px rgba(27,42,74,.03), 0 8px 18px -10px rgba(27,42,74,.06); }}
-    .rango {{ font-size:0.78rem; color:{GREY}; margin:-6px 0 14px; }}
-    .banner {{ position:relative; overflow:hidden; border-radius:18px; padding:34px 38px; margin-bottom:22px; color:#fff;
-        background: radial-gradient(circle at 1px 1px, rgba(255,255,255,.07) 1px, transparent 1.5px) 0 0/18px 18px,
-                    linear-gradient(135deg, #121D36 0%, #1B2A4A 55%, #27406B 100%);
-        box-shadow: 0 14px 32px rgba(27,42,74,.22); }}
-    .banner::before {{ content:""; position:absolute; right:-70px; top:-90px; width:320px; height:320px; border-radius:50%;
-        background: rgba(226,166,58,.12); }}
-    .banner::after {{ content:""; position:absolute; right:150px; bottom:-130px; width:260px; height:260px; border-radius:50%;
-        background: rgba(255,255,255,.06); }}
-    .banner .fila {{ position:relative; z-index:1; display:flex; align-items:center; gap:22px; }}
-    .logo {{ width:64px; height:64px; border-radius:50%; background:#E2A63A; color:{NAVY}; display:flex; align-items:center;
-        justify-content:center; font-weight:600; font-size:1.15rem; letter-spacing:.02em; box-shadow:0 0 0 6px rgba(226,166,58,.25); }}
-    .banner h1 {{ color:#fff; font-weight:600; font-size:2.15rem; margin:0; line-height:1.1; padding:0; }}
-    .banner .sub {{ color:#C9D3E3; font-size:1rem; margin-top:6px; }}
-    .banner .fecha {{ margin-left:auto; text-align:right; }}
-    .chip {{ display:inline-block; border:1px solid rgba(255,255,255,.35); border-radius:999px; padding:5px 14px; font-size:.85rem; color:#fff; }}
-    .chip.ambar {{ background:#E2A63A; border-color:#E2A63A; color:{NAVY}; font-weight:600; }}
-    @media (max-width: 640px) {{ .banner {{ padding:24px 20px; }} .banner .fila {{ flex-wrap:wrap; gap:14px; }}
-        .banner .fecha {{ margin-left:0; text-align:left; }} .banner h1 {{ font-size:1.6rem; }} }}
-    .logo {{ flex:none; }}
-    .tile {{ background: linear-gradient(180deg,#fff,#FBFCFD); border-radius:16px; overflow:hidden; border:1px solid rgba(27,42,74,.075);
-        box-shadow: inset 0 1px 0 rgba(255,255,255,.95), 0 1px 1px rgba(27,42,74,.035), 0 4px 12px -2px rgba(27,42,74,.045), 0 20px 36px -16px rgba(27,42,74,.07); height:100%; }}
-    .tile-h {{ background:{NAVY}; color:#fff; font-size:.8rem; font-weight:600; letter-spacing:.06em; text-transform:uppercase; padding:11px 16px; }}
-    .tile-h.ig {{ border-bottom:3px solid {IG}; }} .tile-h.fb {{ border-bottom:3px solid {FB}; }}
-    .tile-b {{ display:flex; align-items:center; justify-content:space-between; padding:16px; gap:10px; }}
-    .tile-n {{ font-size:2.1rem; font-weight:600; color:{NAVY}; line-height:1.1; font-variant-numeric: tabular-nums; }}
-    .tile-d {{ font-size:.85rem; margin-top:6px; color:{GREY}; }}
-    .ico {{ width:48px; height:48px; border-radius:50%; display:flex; align-items:center; justify-content:center; flex:none; }}
-    .ico svg {{ width:24px; height:24px; stroke:#fff; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }}
-    .tarjeta-nav {{ font-weight:600; color:{NAVY}; font-size:1.05rem; margin-bottom:2px; }}
-    .tarjeta-nav small {{ display:block; font-weight:400; color:{GREY}; font-size:.88rem; margin-top:2px; min-height:2.7em; }}
-    </style>""",
-    unsafe_allow_html=True,
-)
+tema.aplicar()
 
 
 @st.cache_data
@@ -128,10 +64,6 @@ def serie(red, col):
     return s.sort_index()
 
 
-def nombre_mes(m):
-    return MESES[int(m[-2:]) - 1].capitalize()
-
-
 def tarjeta(titulo, s, color):
     """Valor del último mes, variación frente al anterior y al mes típico (mediana)."""
     v, prev, tip = s.iloc[-1], s.iloc[-2], s.median()
@@ -151,46 +83,6 @@ def tarjeta(titulo, s, color):
         f"vs mes típico: {col(fmt(v, tip))}</small>",
         unsafe_allow_html=True,
     )
-
-
-def layout(fig, titulo, alto=380):
-    fig.update_layout(
-        title=dict(text=titulo, x=0, font=dict(size=16, color=NAVY)),
-        height=alto, margin=dict(l=10, r=10, t=60, b=10),
-        plot_bgcolor="white", legend=dict(orientation="h", y=1.1, x=1, xanchor="right"),
-        font=dict(color=GREY),
-    )
-    fig.update_yaxes(gridcolor="#E9ECF0")
-    return fig
-
-
-def leerlo(txt):
-    st.markdown(f"<div class='nota'><b>Cómo leerlo:</b> {txt}</div>", unsafe_allow_html=True)
-
-
-def fmt_n(x):
-    return f"{x:,.0f}".replace(",", ".")
-
-
-def grafico_kpi(s, color, mes):
-    """Serie mensual en el color de la red, banda del rango habitual (percentiles 25-75), mes típico y mes elegido."""
-    q1, q3, med = s.quantile(0.25), s.quantile(0.75), s.median()
-    xs = [nombre_mes(m) for m in s.index]
-    fig = go.Figure()
-    fig.add_hrect(y0=q1, y1=q3, fillcolor="rgba(27,42,74,.045)", line_width=0, layer="below")
-    fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.28)", width=1, dash="dot"), layer="below")
-    rgb = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
-    fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=3),
-                    fill="tozeroy", fillgradient=dict(type="vertical", colorscale=[[0, f"rgba({rgb},0)"], [1, f"rgba({rgb},0.20)"]]),
-                    hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False)
-    fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
-                    marker=dict(color=f"rgba({rgb},0.18)", size=24), hoverinfo="skip", showlegend=False)
-    fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
-                    marker=dict(color=color, size=11, line=dict(color="white", width=2.5)), hoverinfo="skip", showlegend=False)
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
-    fig.update_yaxes(visible=False, range=[-float(s.max()) * 0.06, float(s.max()) * 1.15], fixedrange=True)
-    fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-    return fig
 
 
 def frase_posicion(s, mes):
@@ -224,7 +116,7 @@ def kpi(titulo, s, color, mes, ayuda):
             comp = f"vs {pm}: {fmt_n(prev)} · base pequeña, sin porcentaje"
     else:
         comp = "primer mes con datos"
-    with st.container(border=True):
+    with panel():
         st.metric(titulo, fmt_n(v), help=ayuda)
         st.markdown(f"<div class='rango' style='margin:-10px 0 4px'>{comp}</div>", unsafe_allow_html=True)
         st.plotly_chart(grafico_kpi(ss, color, mes), width="stretch", config={"displayModeBar": False})
@@ -251,29 +143,7 @@ def avisos(items, mes):
     return [t for _, t in sorted(out, reverse=True)[:3]]
 
 
-ICONOS = {
-    "ojo": '<svg viewBox="0 0 24 24"><path d="M1 12s4-7 11-7 11 7 11 7-4 7-11 7S1 12 1 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-    "usuarios": '<svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>',
-    "corazon": '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
-    "grafico": '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
-    "calendario": '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
-    "imagen": '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
-}
 PAGES = {}
-
-
-def tile(rotulo, red, numero, delta, icono, color):
-    return (f"<div class='tile'><div class='tile-h {red}'>{rotulo}</div><div class='tile-b'><div>"
-            f"<div class='tile-n'>{numero}</div><div class='tile-d'>{delta}</div></div>"
-            f"<div class='ico' style='background:{color}'>{ICONOS[icono]}</div></div></div>")
-
-
-def delta_txt(v, prev, mes_prev):
-    if prev is None or prev < 20:
-        return f"mes anterior ({mes_prev}): {fmt_n(prev)}" if prev is not None else "&nbsp;"
-    d = (v - prev) / prev
-    col = UP if d > 0 else DOWN if d < 0 else GREY
-    return f"<span style='color:{col};font-weight:600'>{'▲' if d > 0 else '▼' if d < 0 else '•'} {d:+.0%}</span> vs {mes_prev}"
 
 
 def inicio():
@@ -301,7 +171,7 @@ def inicio():
     for c, t in zip(cols, tiles):
         c.markdown(t, unsafe_allow_html=True)
     st.write("")
-    with st.container(border=True):
+    with panel():
         st.markdown("<div class='tarjeta-nav'>El mes en una frase<small>Se calcula con los datos de cada mes</small></div>", unsafe_allow_html=True)
         titular_vista(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r, mes)}.<br>"
                       f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r, mes)}.")
@@ -310,7 +180,7 @@ def inicio():
     for c_, s_, col_, claro_, tit_, k_ in ((c1, ig_r, IG, IG_CLARO, "Instagram · cuentas alcanzadas", "i_ig"),
                                            (c2, fb_r, FB, FB_CLARO, "Facebook · espectadores", "i_fb")):
         with c_:
-            with st.container(border=True):
+            with panel():
                 rotulo(tit_, col_)
                 st.plotly_chart(grafico_barras(s_, col_, claro_, 340, resaltar=mes), width="stretch",
                                 config={"displayModeBar": False}, key=k_)
@@ -324,7 +194,7 @@ def inicio():
                ("audiencia", "usuarios", "Audiencia", "¿Quién nos sigue?")]
     cols = st.columns(len(accesos))
     for c, (clave, ico, tit, preg) in zip(cols, accesos):
-        with c.container(border=True):
+        with panel(c):
             st.markdown(f"<div class='tarjeta-nav'>{tit}<small>{preg}</small></div>", unsafe_allow_html=True)
             if clave in PAGES:
                 st.page_link(PAGES[clave], label="Abrir →")
@@ -398,53 +268,6 @@ def estado_mes():
                     "**Mayo y julio de Facebook:** Meta muestra esas cifras redondeadas.")
 
 
-def grafico_serie(s, color, alto=190, resaltar=None):
-    """Serie mensual con banda del rango habitual, mes típico y etiquetas en máximo y mínimo."""
-    q1, q3, med = s.quantile(0.25), s.quantile(0.75), s.median()
-    xs = [nombre_mes(m) for m in s.index]
-    top = float(max(s.max(), 1))
-    fig = go.Figure()
-    fig.add_hrect(y0=q1, y1=q3, fillcolor="#EEF0F4", line_width=0, layer="below")
-    fig.add_hline(y=med, line=dict(color="#B7BEC9", width=1, dash="dot"), layer="below")
-    fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=2.5),
-                    hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False)
-    marcas = {s.idxmax(): "arriba", s.idxmin(): "abajo"}
-    if resaltar is not None:
-        marcas[resaltar] = marcas.get(resaltar, "derecha")
-    for m, pos in marcas.items():
-        fig.add_scatter(x=[nombre_mes(m)], y=[s[m]], mode="markers+text", text=[fmt_n(s[m])],
-                        textposition={"arriba": "top center", "abajo": "bottom center", "derecha": "middle right"}[pos],
-                        textfont=dict(size=11, color=NAVY), marker=dict(color=color, size=9, line=dict(color="white", width=2)),
-                        hoverinfo="skip", showlegend=False, cliponaxis=False)
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
-    fig.update_yaxes(visible=False, range=[-top * 0.16, top * 1.2], fixedrange=True)
-    fig.update_layout(height=alto, margin=dict(l=4, r=4, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
-    return fig
-
-
-IG_CLARO, FB_CLARO = "#A9D6BF", "#B9D0EA"
-
-
-def grafico_barras(s, color, claro, alto=360, resaltar=None, con_signo=False):
-    """Barras mensuales: valor sobre cada barra, último mes en color pleno y línea del mes típico."""
-    xs = [nombre_mes(m) for m in s.index]
-    med = float(s.median())
-    colores = [(DOWN if (con_signo and v < 0) else color) if (resaltar is None or m == resaltar)
-               else (("#EAB5B3" if (con_signo and v < 0) else claro)) for m, v in zip(s.index, s.values)]
-    fig = go.Figure(go.Bar(x=xs, y=s.values, marker=dict(color=colores), text=[fmt_n(v) if not con_signo else f"{v:+.0f}" if v else "0" for v in s.values],
-                           textposition="outside", textfont=dict(size=12, color=NAVY), cliponaxis=False,
-                           hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False))
-    fig.update_traces(marker_cornerradius=7, marker_line_width=0)
-    fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.35)", width=1.2, dash="dot"))
-    top, low = float(max(s.max(), 1)), float(min(s.min(), 0))
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
-    fig.update_yaxes(gridcolor="rgba(27,42,74,.07)", zeroline=False, tickfont=dict(size=11, color="#8A94A3"), fixedrange=True,
-                     tickformat=",.0f", range=[low * 1.9 if low < 0 else 0, top * 1.16])
-    fig.update_layout(height=alto, margin=dict(l=4, r=8, t=14, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-                      bargap=0.28, font=dict(color=GREY), separators=",.")
-    return fig
-
-
 def rotulo(txt, color):
     st.markdown(f"<div style='font-weight:600;color:{color};margin:6px 0 -4px'>{txt}</div>", unsafe_allow_html=True)
 
@@ -467,7 +290,7 @@ def tendencia():
         c1, c2 = st.columns(2)
         for c, (sr, tit, col, claro, signo), k in zip((c1, c2), pareja, ("ig", "fb")):
             with c:
-                with st.container(border=True):
+                with panel():
                     rotulo(tit, col)
                     st.plotly_chart(grafico_barras(sr, col, claro, 380, resaltar=ultimo, con_signo=signo),
                                     width="stretch", config={"displayModeBar": False}, key=f"t_{clave}_{k}")
@@ -536,14 +359,14 @@ def ritmo():
     fig.update_layout(barmode="stack", bargap=0.15, height=430, margin=dict(l=4, r=8, t=40, b=0), plot_bgcolor="rgba(0,0,0,0)",
                       paper_bgcolor="rgba(0,0,0,0)", separators=",.", font=dict(color=GREY),
                       legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)))
-    with st.container(border=True):
+    with panel():
         rotulo("Visualizaciones por día", NAVY)
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         st.caption("Rombo ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones.")
 
     c1, c2 = st.columns(2)
     with c1:
-        with st.container(border=True):
+        with panel():
             rotulo("Un día con publicación frente a uno sin ella", NAVY)
             valores = [float(tot[es_pub].median()), float(tot[~es_pub].median())]
             fb_ = go.Figure(go.Bar(x=["Con publicación (o el día siguiente)", "Sin publicación"], y=valores,
@@ -557,7 +380,7 @@ def ritmo():
             st.caption("Visualizaciones de un día típico (mediana de los días de cada tipo).")
     with c2:
         top20 = f.nlargest(20, "total")
-        with st.container(border=True):
+        with panel():
             rotulo("Los 20 días con más visualizaciones", NAVY)
             n_ = int(top20["fecha"].isin(dias_pub).sum())
             fc = go.Figure(go.Bar(x=["Con publicación (o el día siguiente)", "Sin publicación"], y=[n_, 20 - n_],
@@ -577,7 +400,7 @@ def ritmo():
     for c, sr, tit, col, claro, k in ((c3, xs, "Publicaciones en el muro, por mes", "#E2A63A", "#F1D9A0", "r_pub"),
                                       (c4, ia, "Reacciones en Instagram, por mes", IG, IG_CLARO, "r_int")):
         with c:
-            with st.container(border=True):
+            with panel():
                 rotulo(tit, col if col != "#E2A63A" else "#B7801A")
                 st.plotly_chart(grafico_barras(sr, col, claro, 320, resaltar=ultimo), width="stretch",
                                 config={"displayModeBar": False}, key=k)
@@ -588,31 +411,6 @@ def ritmo():
 
 PLURAL = {"Foto": "Fotos", "Reel": "Reels", "Multimedia": "Publicaciones multimedia", "Secuencia": "Secuencias", "Historia": "Historias"}
 RED_N = {"IG": "Instagram", "FB": "Facebook"}
-
-
-def barras(etiquetas, valores, colores, textos, titulo, alto=None, orient="h"):
-    """Barras simples con la cifra escrita en cada barra: se lee sin eje ni leyenda."""
-    alto = alto or (70 + 52 * len(etiquetas))
-    fig = go.Figure(go.Bar(y=etiquetas, x=valores, orientation="h", marker_color=colores, text=textos,
-                           textposition="outside", textfont=dict(size=15, color=NAVY), cliponaxis=False,
-                           hoverinfo="skip")) if orient == "h" else go.Figure(go.Bar(
-        x=etiquetas, y=valores, marker_color=colores, text=textos, textposition="outside",
-        textfont=dict(size=15, color=NAVY), cliponaxis=False, hoverinfo="skip"))
-    if orient == "h":
-        fig.update_xaxes(visible=False, range=[0, max(valores) * 1.25], fixedrange=True)
-        fig.update_yaxes(autorange="reversed", fixedrange=True, tickfont=dict(size=14, color=NAVY))
-    else:
-        fig.update_yaxes(visible=False, range=[0, max(valores) * 1.25], fixedrange=True)
-        fig.update_xaxes(fixedrange=True, tickfont=dict(size=14, color=NAVY))
-    fig.update_traces(marker_cornerradius=6, marker_line_width=0)
-    fig.update_layout(title=dict(text=titulo, x=0, font=dict(size=16, color=NAVY)), height=alto,
-                      margin=dict(l=10, r=10, t=50, b=10), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)", bargap=0.38,
-                      separators=",.")
-    return fig
-
-
-def titular_vista(txt):
-    st.markdown(f"<div class='titular'>{txt}</div>", unsafe_allow_html=True)
 
 
 def contenido_vista():
@@ -639,14 +437,14 @@ def contenido_vista():
 
     # Fila 2 · formato (grande) + reparto entre redes
     c1, c2 = st.columns([3, 2])
-    with c1.container(border=True):
+    with panel(c1):
         colores = [IG if x.endswith("Instagram") else FB for x in g.index]
         etiquetas = [f"{x}  ({int(c)})" for x, c in zip(g.index, g["count"])]
         st.plotly_chart(barras(etiquetas, g["median"].values, colores, [fmt_n(v) for v in g["median"]],
                                f"{unidad.capitalize()} de una publicación habitual, por formato", 330), width="stretch", config={"displayModeBar": False})
         st.caption("Entre paréntesis, el número de publicaciones. Verde: Instagram. Azul: Facebook. «Habitual» es el valor central: la mitad consigue más y la otra mitad menos."
                    + (" Las reacciones de Instagram suman me gusta, comentarios, compartidos, guardados y respuestas a historias." if col == "interacciones" else ""))
-    with c2.container(border=True):
+    with panel(c2):
         st.markdown("**Publicar lo mismo en las dos redes**")
         fig = go.Figure()
         cats = ["Reacciones", "Visualizaciones"]
@@ -666,7 +464,7 @@ def contenido_vista():
             st.markdown(f"<div class='nota'>Cada historia se ve unas <b>{fmt_n(hist['visualizaciones'].median())}</b> veces.</div>", unsafe_allow_html=True)
 
     # Fila 3 · mejores publicaciones
-    with st.container(border=True):
+    with panel():
         st.markdown("**Las 5 publicaciones que más se vieron**")
         top = muro.dropna(subset=["visualizaciones"]).nlargest(5, "visualizaciones").copy()
         top["Red"] = top["cruzada"].map({"sí": "Instagram y Facebook"}).fillna(top["red_medida"].map(RED_N))
@@ -732,13 +530,13 @@ def audiencia_vista():
     fuera = todas[~todas["categoria"].isin(COORD)]
 
     cl, cm = st.columns([2, 3.4])
-    with cl.container(border=True):
+    with panel(cl):
         st.markdown(f"**Ciudades con más seguidores · {red_mapa}**")
         t = todas[["categoria", "valor"]].rename(columns={"categoria": "Ciudad", "valor": "Seguidores"})
         st.dataframe(t, hide_index=True, width="stretch", height=38 + 35 * len(t),
                      column_config={"Seguidores": st.column_config.ProgressColumn("% de seguidores", format="%.1f %%", min_value=0, max_value=float(t["Seguidores"].max()))})
         st.caption("Meta solo da las ciudades principales.")
-    with cm.container(border=True):
+    with panel(cm):
         st.markdown(f"**Mapa de seguidores · {red_mapa}**")
         fig = px.scatter_map(m, lat="lat", lon="lon", size="valor", color="valor", text="etiqueta", hover_name="categoria",
                              hover_data={"lat": False, "lon": False, "valor": ":.1f", "etiqueta": False},
@@ -752,7 +550,7 @@ def audiencia_vista():
 
     # Fila 3 · edad, sexo y crecimiento
     c1, c2, c3 = st.columns([4, 3, 4])
-    with c1.container(border=True):
+    with panel(c1):
         st.markdown("**Edad de los seguidores**")
         fig = go.Figure()
         for r, col in (("IG", IG), ("FB", FB)):
@@ -765,7 +563,7 @@ def audiencia_vista():
         fig.update_yaxes(autorange="reversed", fixedrange=True, tickfont=dict(size=13, color=NAVY))
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         st.caption("La mayoría tiene entre 45 y 64 años; en Facebook, además, el " f"{por_red['FB']['65+']:.0f} % supera los 65.")
-    with c2.container(border=True):
+    with panel(c2):
         st.markdown("**Hombres y mujeres**")
         sx = a[a["dimension"] == "Sexo"]
         sh = sx[sx["categoria"] == "Hombres"].set_index("red")["valor"]
@@ -781,7 +579,7 @@ def audiencia_vista():
                                        dict(x=0.76, y=-0.02, text="Facebook", showarrow=False, font=dict(size=14, color=NAVY))])
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         st.caption(f"Hay más hombres: {sh['IG']:.0f} % en Instagram y {sh['FB']:.0f} % en Facebook.")
-    with c3.container(border=True):
+    with panel(c3):
         st.markdown("**Facebook: seguidores ganados cada mes**")
         net = sf["fb_netos"].astype(float)
         fig = barras([nombre_mes(m) for m in sf["mes"]], net.abs().values, [UP if v >= 0 else DOWN for v in net],
@@ -803,5 +601,6 @@ PAGES.update({
     "audiencia": st.Page(audiencia_vista, title="Audiencia", url_path="audiencia"),
 })
 pg = st.navigation(list(PAGES.values()), position="top")
+reiniciar()
 pg.run()
 st.caption("Fuente: Meta Business Suite, solo lectura. Resúmenes mensuales hasta el 30 de noviembre de 2026; actividad diaria y contenido hasta el 10 de diciembre (día parcial); audiencia a 10 de diciembre.")

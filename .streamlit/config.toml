@@ -3,7 +3,7 @@ primaryColor = "#1B2A4A"
 backgroundColor = "#FFFFFF"
 secondaryBackgroundColor = "#F6F7F9"
 textColor = "#1B2A4A"
-font = "sans serif"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap"
 
 [server]
 showEmailPrompt = false
