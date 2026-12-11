@@ -22,7 +22,7 @@ import logging  # noqa: E402
 logging.disable(logging.WARNING)
 
 from nucleo import figuras as FIG  # noqa: E402
-from nucleo.datos import Modelo, cargar, fmt_n, indicadores_biok, nombre_mes  # noqa: E402
+from nucleo.datos import Modelo, cargar, fmt_n, indicadores_publicacion, nombre_mes  # noqa: E402
 
 BUILD, SALIDA = AQUI / "build", AQUI / "salida"
 ANCHO = 640          # px de exportación para un gráfico a todo el ancho (≈ 16 cm en el PDF)
@@ -84,7 +84,7 @@ def main():
     camaras = muro.loc[muro["visualizaciones"].idxmax()]
     cand = muro.loc[muro["interacciones"].idxmax()]
     cr_cam = c["cr"].set_index("fecha").loc[camaras["fecha"]]
-    biok = indicadores_biok(m, mes)
+    pub = indicadores_publicacion(m, mes)
     fb_top = fbm.groupby("mes")["espectadores"].max()
     abril_top = fbm[fbm["mes"] == "2026-04"]["espectadores"].max()
 
@@ -115,7 +115,9 @@ def main():
         "FBalc": fmt_n(fb_r[mes]), "FBint": fmt_n(fb_i[mes]),
         "PubsMes": int(pubs[mes]), "PubsPrev": int(pubs[prev]), "PubsSep": int(pubs["2026-09"]),
         "PropiaFecha": fecha_larga(propia_ult["fecha"]).rsplit(" de ", 1)[0], "Corte": fecha_larga(m.dia["fecha"].max()),
-        "PropiaFormato": propia_ult["formato"].lower(), "PropiaVis": fmt_n(propia_ult["visualizaciones"]),
+        "PropiaFormato": propia_ult["formato"].lower(), "PropiaFormatoM": propia_ult["formato"],
+        "PropiaInt": fmt_n(propia_ult["interacciones"]), "CamInt": fmt_n(camaras["interacciones"]),
+        "CamPFB": pct(cr_cam["vis_fb"] / camaras["visualizaciones"]), "PropiaVis": fmt_n(propia_ult["visualizaciones"]),
         "PropiaAlc": fmt_n(m.D["contenido_ig"].set_index("id_publicacion").loc[propia_ult["id"], "alcance"]),
         "DiasN": r["n_dias"], "DiasTot": r["n_total"], "DiasPct": pct(r["parte_dias"]), "VisPct": pct(r["parte_vis"]),
         "MedCon": fmt_n(r["med_con"]), "MedSin": fmt_n(r["med_sin"]), "TopVeinte": r["top20_con"],
@@ -147,11 +149,11 @@ def main():
         "IGmasCuarenta": pct(au["edad"]["IG"].loc[["45-54", "55-64", "65+"]].sum() / 100),
         "FBmasCincuenta": pct(au["edad"]["FB"].loc[["55-64", "65+"]].sum() / 100),
         "HomIG": dec(au["hombres"]["IG"]), "HomFB": dec(au["hombres"]["FB"]),
-        "BiokIGpubs": biok["IG"]["publicaciones"], "BiokFBpubs": biok["FB"]["publicaciones"],
-        "BiokIGalc": fmt_n(biok["IG"]["alcance_medio"]) if biok["IG"]["alcance_medio"] is not None else "—",
-        "BiokIGcon": biok["IG"]["con_alcance"],
-        "BiokIGeng": pct(biok["IG"]["engagement"], 1) if biok["IG"]["engagement"] is not None else "—",
-        "BiokIGsem": dec(biok["IG"]["por_semana"]), "BiokFBsem": dec(biok["FB"]["por_semana"]),
+        "PubIGpubs": pub["IG"]["publicaciones"], "PubFBpubs": pub["FB"]["publicaciones"],
+        "PubIGalc": fmt_n(pub["IG"]["alcance_medio"]) if pub["IG"]["alcance_medio"] is not None else "—",
+        "PubIGcon": pub["IG"]["con_alcance"],
+        "PubIGeng": pct(pub["IG"]["engagement"], 1) if pub["IG"]["engagement"] is not None else "—",
+        "PubIGsem": dec(pub["IG"]["por_semana"]), "PubFBsem": dec(pub["FB"]["por_semana"]),
     }
     with open(BUILD / "cifras.tex", "w", encoding="utf-8") as f:
         f.write("% Generado por informe/generar.py. No editar a mano.\n")
@@ -204,7 +206,7 @@ def main():
     exportar(FIG.top20_dias(m, r, 210), "top20", MEDIO)
     exportar(FIG.pubs_mensuales(m, r, 215), "pubs", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "interacciones", 215), "pubs_inter", MEDIO)
-    exportar(FIG.formatos(m, "visualizaciones", 300), "formatos", ANCHO, izq=265)
+    exportar(FIG.formatos(m, "visualizaciones", 300), "formatos", ANCHO, izq=300)
     exportar(FIG.reparto_redes(m, 200), "reparto", ANCHO, izq=120)
     exportar(FIG.edad(m, 300), "edad", MEDIO, izq=55)
     exportar(FIG.sexo(m, 260), "sexo", MEDIO)
@@ -213,7 +215,9 @@ def main():
 
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")
-    for _ in range(2):
+    for img in ("ficha_ano.png", "ficha_mes.png"):   # capturas de Meta de las publicaciones destacadas
+        shutil.copy(AQUI / img, BUILD / img)
+    for _ in range(3):
         res = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "informe.tex"], cwd=BUILD,
                              capture_output=True, text=True)
         if res.returncode:

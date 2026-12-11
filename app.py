@@ -16,7 +16,7 @@ from estilo.componentes import banner, rotulo, titulo_pagina, panel, reiniciar, 
 from estilo.graficos import grafico_barras, grafico_kpi, nombre_mes
 from estilo.tema import AMBAR, DOWN, FB, FB_CLARO, FB_L, GREY, IG, IG_CLARO, IG_L, NAVY, UP
 from nucleo import figuras as FIG
-from nucleo.datos import RED_N, Modelo, cargar, frase_posicion, indicadores_biok
+from nucleo.datos import RED_N, Modelo, cargar, frase_posicion, indicadores_publicacion
 
 st.set_page_config(page_title="Redes PNV Muskiz", layout="wide")
 tema.aplicar()
@@ -194,8 +194,8 @@ def estado_mes():
             m_ = mens[(mens["red"] == r_) & (mens["mes"] == mes)].iloc[0]
             rows.append({"Red": n_, "Visualizaciones": m_["visualizaciones"], "Visitas al perfil": m_["visitas"], "Clics en el enlace": m_["clics_enlace"]})
         st.dataframe(pd.DataFrame(rows).set_index("Red"), width="stretch")
-    with st.expander("Indicadores del informe de BIOK, recalculados para este mes"):
-        b = indicadores_biok(M, mes)
+    with st.expander("Alcance medio y engagement por publicación"):
+        b = indicadores_publicacion(M, mes)
         filas = []
         for r_, n_ in (("IG", "Instagram"), ("FB", "Facebook")):
             x_ = b[r_]
@@ -203,9 +203,9 @@ def estado_mes():
                           "Por semana": f"{x_['por_semana']:.1f}".replace(".", ","),
                           "Alcance medio por publicación": fmt_n(x_["alcance_medio"]) if x_["alcance_medio"] is not None else "—",
                           "Interacciones de las publicaciones": fmt_n(x_["interacciones"]),
-                          "Engagement (BIOK)": f"{x_['engagement'] * 100:.1f} %".replace(".", ",") if x_["engagement"] is not None else "—"})
+                          "Engagement": f"{x_['engagement'] * 100:.1f} %".replace(".", ",") if x_["engagement"] is not None else "—"})
         st.dataframe(pd.DataFrame(filas).set_index("Red"), width="stretch")
-        st.caption("Engagement como lo calculaba BIOK: interacciones de las publicaciones ÷ suma de su alcance. Solo cuentan las publicaciones "
+        st.caption("Engagement: interacciones de las publicaciones ÷ suma de su alcance. Solo cuentan las publicaciones "
                    "con alcance en la exportación (las colaboraciones de otras cuentas no lo traen). En Facebook, el alcance es «espectadores». "
                    "Con 1 o 2 publicaciones al mes, estas cifras varían mucho: úsense como referencia, no como objetivo.")
     with st.popover("Definiciones y avisos"):
@@ -440,8 +440,8 @@ def audiencia_vista():
         st.markdown("**Facebook: seguidores netos cada mes**")
         st.plotly_chart(FIG.fb_netos(M), width="stretch", config=SIN_BARRA)
         st.caption(f"Altas {sg['fb_altas']}, bajas {sg['fb_bajas']}: {sg['fb_netos']:+d} entre enero y noviembre. Instagram pasó de {sg['ig_inicio']} a {sg['ig']} "
-                   "(Meta no da sus bajas; el dato inicial es del informe de BIOK).")
-    leerlo(f"el total de Facebook a 31-12-2025 era {sg['fb_inicio']} según BIOK; hoy es {sg['fb']} ({sg['fb'] - sg['fb_inicio']:+d}), algo menos que las "
+                   "(Meta no da sus bajas; el dato inicial es del informe de diciembre de 2025).")
+    leerlo(f"el total de Facebook a 31-12-2025 era {sg['fb_inicio']} según el informe de diciembre de 2025; hoy es {sg['fb']} ({sg['fb'] - sg['fb_inicio']:+d}), algo menos que las "
            f"{sg['fb_netos']:+d} altas netas que suma Meta mes a mes. Meta no explica la diferencia (por ejemplo, cuentas eliminadas).")
 
 
