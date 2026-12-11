@@ -536,10 +536,18 @@ def audiencia_vista():
         st.caption("Meta solo da las ciudades principales.")
     with panel(cm):
         st.markdown(f"**Mapa de seguidores · {red_mapa}**")
+        # Encuadre automático: centra y acerca el mapa a las ciudades con datos.
+        import math
+        alto_m = max(430, 38 + 35 * len(todas))
+        la0, la1, lo0, lo1 = m["lat"].min(), m["lat"].max(), m["lon"].min(), m["lon"].max()
+        centro_m = {"lat": (la0 + la1) / 2, "lon": (lo0 + lo1) / 2}
+        d_lon = max(lo1 - lo0, 0.05) * 1.3
+        d_lat = max(la1 - la0, 0.05) * 1.3 / math.cos(math.radians(centro_m["lat"]))
+        zoom_m = min(math.log2(620 * 360 / (512 * d_lon)), math.log2(alto_m * 360 / (512 * d_lat)), 11.5)
         fig = px.scatter_map(m, lat="lat", lon="lon", size="valor", color="valor", text="etiqueta", hover_name="categoria",
                              hover_data={"lat": False, "lon": False, "valor": ":.1f", "etiqueta": False},
-                             color_continuous_scale=[claro, color], size_max=34, zoom=9.0, center={"lat": 43.1, "lon": -2.85},
-                             map_style="white-bg" if os.environ.get("SIN_MAPA_BASE") else "carto-positron", height=max(430, 38 + 35 * len(todas)))
+                             color_continuous_scale=[claro, color], size_max=34, zoom=zoom_m, center=centro_m,
+                             map_style="white-bg" if os.environ.get("SIN_MAPA_BASE") else "carto-positron", height=alto_m)
         fig.update_traces(marker=dict(opacity=0.82), textposition="top center", textfont=dict(size=13, color=NAVY))
         fig.update_layout(coloraxis_showscale=False, margin=dict(l=0, r=0, t=0, b=0), paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False, "scrollZoom": True})
