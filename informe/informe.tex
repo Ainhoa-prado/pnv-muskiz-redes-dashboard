@@ -95,7 +95,7 @@
 {\sans\small\color{grey} EAJ-PNV Muskiz · Instagram y Facebook · datos hasta el \vCorte}
 
 \vspace{0.6em}
-{\sans\small Para el seguimiento y la exploración de los datos: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{\textcolor{fblue}{\underline{dashboard interactivo}}}.}
+{\sans\small Para el seguimiento y la exploración de los datos: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{\textcolor{fblue}{\underline{panel-redes-ainhoa-prado.streamlit.app}}}.}
 
 \vspace{1.4em}
 {\medio\Large\color{navy} Índice}\\[-0.3em]{\color{amber}\rule{\linewidth}{1.2pt}}
@@ -104,7 +104,7 @@
 \newpage
 
 % ───────────────────────── Resumen
-\section*{Resumen ejecutivo}\addcontentsline{toc}{section}{Resumen ejecutivo}
+\section*{Resumen}\addcontentsline{toc}{section}{Resumen}
 {\large\color{navy} Instagram se recupera en \vmes{} frente a \vprev{}, pero las dos cuentas cierran el otoño muy por debajo de sus mejores meses. La caída coincide con la menor actividad en el muro desde septiembre; en Facebook, nula durante dos meses.}
 
 \vspace{0.4em}
@@ -203,14 +203,15 @@ La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \
 \end{minipage}
 
 \vspace{1.2em}
-{\sans\scriptsize\color{igreen}PUBLICACIÓN PROPIA DE \MakeUppercase{\vmes}}\\[-2pt]
-{\medio\color{navy}\vPropiaFormatoM{} del \vPropiaFecha}\par\vspace{0.3em}
+{\sans\scriptsize\color{igreen}PUBLICACIÓN DESTACADA DE \MakeUppercase{\vmes}}\\[-2pt]
+{\medio\color{navy}\vTopTitulo{} · \vTopFecha}\par\vspace{0.3em}
+\IfFileExists{ficha_mes.png}{%
 \noindent\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{ficha_mes.png}\end{minipage}\hfill
-\begin{minipage}[t]{0.4\linewidth}\vspace{2pt}
-\cifra{\vPropiaVis}{visualizaciones}
-\cifra{\vPropiaAlc}{cuentas alcanzadas}
-\cifra{\vPropiaInt}{interacciones en la exportación de Meta}
-{\sans\scriptsize Fue la única publicación propia en el muro del mes. Meta la sitúa por debajo de la curva habitual de la cuenta (línea gris). La ficha de Meta marca 30 interacciones porque cuenta acciones que la exportación no desglosa.}
+\begin{minipage}[t]{0.4\linewidth}\vspace{2pt}}{%
+\noindent\begin{minipage}[t]{\linewidth}\vspace{2pt}}
+\cifra{\vTopVis}{visualizaciones en \vTopRed}
+\cifra{\vTopInt}{interacciones}
+{\sans\scriptsize \vTopFormato{} en colaboración con la cuenta \vTopCuenta. Fue la publicación del muro con más visualizaciones del mes: \vTopVeces{} veces las de la única publicación propia, el \MakeLowercase{\vPropiaFormatoM} del \vPropiaFecha{} (\vPropiaVis).}
 \end{minipage}
 
 \subsection{Qué formato llega a más gente}
