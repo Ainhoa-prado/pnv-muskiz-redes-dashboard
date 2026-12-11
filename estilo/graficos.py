@@ -81,13 +81,19 @@ def grafico_barras(s, color, claro, alto=360, resaltar=None, con_signo=False):
                            textposition="outside", textfont=dict(size=12, color=NAVY), cliponaxis=False,
                            hovertemplate="%{x}: %{y:,.0f}<extra></extra>", showlegend=False))
     fig.update_traces(marker_cornerradius=7, marker_line_width=0)
+    # Degradado vertical simulado: franjas blancas translúcidas superpuestas, más claras arriba (Plotly no degrada barras)
+    N = 8
+    for k in range(N):
+        fig.add_bar(x=xs, y=[v / N if v > 0 else 0 for v in s.values], base=[v * k / N if v > 0 else 0 for v in s.values],
+                    marker=dict(color=f"rgba(255,255,255,{0.03 * k:.2f})", line_width=0, cornerradius=7 if k == N - 1 else 0),
+                    hoverinfo="skip", showlegend=False)
     fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.35)", width=1.2, dash="dot"))
     top, low = float(max(s.max(), 1)), float(min(s.min(), 0))
     fig.update_xaxes(showgrid=False, tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="rgba(27,42,74,.07)", zeroline=False, tickfont=dict(size=11, color="#8A94A3"), fixedrange=True,
                      tickformat=",.0f", range=[low * 1.9 if low < 0 else 0, top * 1.16])
     fig.update_layout(height=alto, margin=dict(l=4, r=8, t=14, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)",
-                      bargap=0.28, font=dict(color=GREY), separators=",.")
+                      bargap=0.28, barmode="overlay", font=dict(color=GREY), separators=",.")
     return fig
 
 

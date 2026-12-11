@@ -13,7 +13,7 @@ import streamlit as st
 
 DATA = Path(__file__).parent / "fuente_unica" / "csv"   # fuente única (informe previo + exportaciones de Meta)
 from estilo import tema
-from estilo.componentes import ICONOS, cabecera, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
+from estilo.componentes import ICONOS, banner, rotulo, titulo_pagina, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
 from estilo.graficos import barras, grafico_barras, grafico_kpi, grafico_serie, layout, nombre_mes
 from estilo.tema import AMBAR, DOWN, FB, FB_CLARO, FB_L, GREY, IG, IG_CLARO, IG_L, MESES, MESES_L, NAVY, UP
 
@@ -53,6 +53,7 @@ def cargar():
 
 D = cargar()
 mens, dia, cont, cruz = D["mensual"], D["diario"], D["contenido"], D["cruzadas"]
+PERIODO = f"{MESES[int(max(mens['mes'])[-2:]) - 1].capitalize()} 2026"
 muro = cont[cont["lugar"] == "Muro"]
 pubs = muro.groupby("mes").size().reindex(sorted(mens["mes"].unique()), fill_value=0)
 ultimo = sorted(mens["mes"].unique())[-1]
@@ -119,7 +120,7 @@ def kpi(titulo, s, color, mes, ayuda, tono="claro"):
     with panel(tono=tono):
         st.metric(titulo, fmt_n(v), help=ayuda)
         st.markdown(f"<div class='rango' style='margin:-10px 0 4px'>{comp}</div>", unsafe_allow_html=True)
-        st.plotly_chart(grafico_kpi(ss, color, mes, oscuro=tono != "claro"), width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(grafico_kpi(ss, color, mes), width="stretch", config={"displayModeBar": False})
         st.markdown(
             f"<div class='rango'>{frase_posicion(ss, mes)}<br>rango del año {fmt_n(ss.min())}–{fmt_n(ss.max())} · "
             f"mes típico {fmt_n(ss.median())} · banda gris: rango habitual</div>", unsafe_allow_html=True)
@@ -155,23 +156,18 @@ def inicio():
     seg = a[a["dimension"] == "Seguidores totales"].set_index("red")["valor"]
     si, sf = D["seguidores_ig"].sort_values("fecha"), D["seguidores_fb"]
     pm = nombre_mes(prev_m).lower()
-    st.markdown(
-        f"<div class='banner'><div class='fila'><div class='logo'>PNV</div><div>"
-        f"<h1>Redes sociales</h1><div class='sub'>EAJ-PNV Muskiz · Instagram y Facebook</div></div>"
-        f"<div class='fecha'><span class='chip ambar'>{nombre_mes(mes)} 2026</span><br>"
-        f"<span class='chip' style='margin-top:8px'>Datos de Meta Business Suite</span></div></div></div>",
-        unsafe_allow_html=True)
+    banner(PERIODO)
     cols = st.columns(4)
     tiles = [
         tile("Instagram · alcance", "ig", fmt_n(ig_r[mes]), delta_txt(ig_r[mes], ig_r[prev_m], pm), "ojo", IG),
         tile("Facebook · alcance", "fb", fmt_n(fb_r[mes]), delta_txt(fb_r[mes], fb_r[prev_m], pm), "ojo", FB),
-        tile("Seguidores Instagram", "ig", fmt_n(seg["IG"]), f"<span style='color:{UP};font-weight:600'>▲ {si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d}</span> en lo que va de año", "usuarios", IG),
-        tile("Seguidores Facebook", "fb", fmt_n(seg["FB"]), f"<span style='color:{UP};font-weight:600'>▲ {sf['fb_netos'].sum():+d}</span> en lo que va de año", "usuarios", FB),
+        tile("Seguidores Instagram", "ig", fmt_n(seg["IG"]), f"<span class='pill up'>▲ {si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d} en lo que va de año</span>", "usuarios", IG),
+        tile("Seguidores Facebook", "fb", fmt_n(seg["FB"]), f"<span class='pill up'>▲ {sf['fb_netos'].sum():+d} en lo que va de año</span>", "usuarios", FB),
     ]
     for c, t in zip(cols, tiles):
         c.markdown(t, unsafe_allow_html=True)
     st.write("")
-    with panel():
+    with panel(tono="narr"):
         st.markdown("<div class='tarjeta-nav'>El mes en una frase<small>Se calcula con los datos de cada mes</small></div>", unsafe_allow_html=True)
         titular_vista(f"<b class='ig'>Instagram</b>: {fmt_n(ig_r[mes])} cuentas alcanzadas, {frase_posicion(ig_r, mes)}.<br>"
                       f"<b class='fb'>Facebook</b>: {fmt_n(fb_r[mes])} espectadores, {frase_posicion(fb_r, mes)}.")
@@ -181,7 +177,7 @@ def inicio():
                                            (c2, fb_r, FB, FB_CLARO, "Facebook · espectadores", "i_fb")):
         with c_:
             with panel():
-                rotulo(tit_, col_)
+                rotulo(tit_, col_, "instagram" if col_ == IG else "usuarios")
                 st.plotly_chart(grafico_barras(s_, col_, claro_, 340, resaltar=mes), width="stretch",
                                 config={"displayModeBar": False}, key=k_)
                 st.caption(f"Línea punteada: mes típico ({fmt_n(s_.median())}).")
@@ -202,10 +198,11 @@ def inicio():
 
 def estado_mes():
     meses = sorted(mens["mes"].unique())
+    banner(PERIODO)
     c1, c2, _ = st.columns([1, 1.4, 2])
     mes = c1.selectbox("Mes", meses[::-1], format_func=lambda m: f"{nombre_mes(m)} 2026", label_visibility="collapsed")
     red = c2.segmented_control("Red", ["Ambas", "Instagram", "Facebook"], default="Ambas", label_visibility="collapsed") or "Ambas"
-    cabecera(f"Estado del mes · {nombre_mes(mes)} 2026")
+    titulo_pagina(f"Estado del mes · {nombre_mes(mes)} 2026")
 
     ig_r, ig_i = serie("IG", "alcance_mes"), serie("IG", "interacciones")
     fb_r, fb_i = serie("FB", "alcance_mes"), serie("FB", "interacciones")
@@ -222,15 +219,15 @@ def estado_mes():
         a, b = st.columns(2)
         with a:
             kpi("Instagram · cuentas alcanzadas", ig_r, IG, mes, ayuda_ig, tono="ig")
-            kpi("Instagram · interacciones", ig_i, IG, mes, "Interacciones en Instagram durante el mes.")
+            kpi("Instagram · interacciones", ig_i, IG, mes, "Interacciones en Instagram durante el mes.", tono="ig")
         with b:
             kpi("Facebook · espectadores", fb_r, FB, mes, ayuda_fb, tono="fb")
-            kpi("Facebook · interacciones", fb_i, FB, mes, "Interacciones en Facebook durante el mes.")
+            kpi("Facebook · interacciones", fb_i, FB, mes, "Interacciones en Facebook durante el mes.", tono="fb")
     else:
         a, b = st.columns(2)
         r, i, col, ay = (ig_r, ig_i, IG, ayuda_ig) if red == "Instagram" else (fb_r, fb_i, FB, ayuda_fb)
         with a: kpi(f"{red} · {'cuentas alcanzadas' if red == 'Instagram' else 'espectadores'}", r, col, mes, ay, tono="ig" if red == "Instagram" else "fb")
-        with b: kpi(f"{red} · interacciones", i, col, mes, f"Interacciones en {red} durante el mes.")
+        with b: kpi(f"{red} · interacciones", i, col, mes, f"Interacciones en {red} durante el mes.", tono="ig" if red == "Instagram" else "fb")
 
     items = []
     if red in ("Ambas", "Instagram"):
@@ -268,12 +265,9 @@ def estado_mes():
                     "**Mayo y julio de Facebook:** Meta muestra esas cifras redondeadas.")
 
 
-def rotulo(txt, color):
-    st.markdown(f"<div style='font-weight:600;color:{color};margin:6px 0 -4px'>{txt}</div>", unsafe_allow_html=True)
-
-
 def tendencia():
-    cabecera("Tendencia del año")
+    banner(PERIODO)
+    titulo_pagina("Tendencia del año")
     st.caption("Barra en color pleno: el último mes. Línea punteada: el mes típico (la mediana de los 11 meses). "
                "Cada gráfico tiene su propia escala.")
     fb_net = D["seguidores_fb"].set_index("mes")["fb_netos"].astype(float)
@@ -321,7 +315,8 @@ def _limpio(t, n=26):
 
 
 def ritmo():
-    cabecera("Ritmo de publicación")
+    banner(PERIODO)
+    titulo_pagina("Ritmo de publicación")
     st.caption("¿Se nota publicar en las visualizaciones? Del 1 de enero al 10 de diciembre de 2026.")
     f = dia.copy()
     f["total"] = f["ig_visualizaciones"] + f["fb_visualizaciones"]
@@ -414,7 +409,8 @@ RED_N = {"IG": "Instagram", "FB": "Facebook"}
 
 
 def contenido_vista():
-    cabecera("Qué contenido funciona")
+    banner(PERIODO)
+    titulo_pagina("Qué contenido funciona")
     d = cont[cont["formato"] != "Sin dato"].copy()
     d["grupo"] = d["formato"].map(PLURAL) + " en " + d["red_medida"].map(RED_N)
     n_total = len(d)
@@ -493,7 +489,8 @@ def contenido_vista():
 def audiencia_vista():
     import os
     import plotly.express as px
-    cabecera("Audiencia")
+    banner(PERIODO)
+    titulo_pagina("Audiencia")
     st.caption("Foto a 10 de diciembre de 2026. Meta no permite ver la audiencia de fechas anteriores.")
     a = D["audiencia"]
     seg = a[a["dimension"] == "Seguidores totales"].set_index("red")["valor"]

@@ -29,22 +29,23 @@ ICONOS = {
     "corazon": '<svg viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z"/></svg>',
     "grafico": '<svg viewBox="0 0 24 24"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>',
     "calendario": '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    "instagram": '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r=".6"/></svg>',
     "imagen": '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></svg>',
 }
 
 
 def tile(rotulo, red, numero, delta, icono, color):
-    return (f"<div class='tile'><div class='tile-h {red}'>{rotulo}</div><div class='tile-b'><div>"
+    return (f"<div class='tile {red}'><div class='tile-h'>{rotulo}</div><div class='tile-b'><div>"
             f"<div class='tile-n'>{numero}</div><div class='tile-d'>{delta}</div></div>"
-            f"<div class='ico' style='background:{color}'>{ICONOS[icono]}</div></div></div>")
+            f"<div class='ico' style='background:{color}1F;color:{color}'>{ICONOS[icono]}</div></div></div>")
 
 
 def delta_txt(v, prev, mes_prev):
     if prev is None or prev < 20:
         return f"mes anterior ({mes_prev}): {fmt_n(prev)}" if prev is not None else "&nbsp;"
     d = (v - prev) / prev
-    col = UP if d > 0 else DOWN if d < 0 else GREY
-    return f"<span style='color:{col};font-weight:600'>{'▲' if d > 0 else '▼' if d < 0 else '•'} {d:+.0%}</span> vs {mes_prev}"
+    cls = "up" if d > 0 else "down" if d < 0 else "neu"
+    return f"<span class='pill {cls}'>{'▲' if d > 0 else '▼' if d < 0 else '•'} {d:+.0%} vs {mes_prev}</span>"
 
 
 def leerlo(txt):
@@ -55,11 +56,23 @@ def titular_vista(txt):
     st.markdown(f"<div class='titular'>{txt}</div>", unsafe_allow_html=True)
 
 
-def cabecera(titulo, sub=None):
-    """Banda de cabecera oscura de cada vista: da identidad y un ancla visual a la página."""
-    sub_h = f"<div class='sub'>{sub}</div>" if sub else ""
+def banner(periodo):
+    """Cabecera común de todas las vistas: identidad, periodo y fuente."""
     st.markdown(
-        "<div class='cab'><div class='kick'>Redes sociales · EAJ-PNV Muskiz</div>"
-        f"<div class='tit'>{titulo}</div>{sub_h}"
-        "<div class='leyenda'><span><i style='background:#5FC796'></i>Instagram</span>"
-        "<span><i style='background:#7DB1EC'></i>Facebook</span></div></div>", unsafe_allow_html=True)
+        "<div class='banner'><div class='fila'><div class='logo'>PNV</div><div>"
+        "<h1>Redes sociales</h1><div class='sub'>EAJ-PNV Muskiz · Instagram y Facebook</div></div>"
+        f"<div class='fecha'><span class='chip ambar'>{periodo}</span><br>"
+        "<span class='chip' style='margin-top:8px'>Datos de Meta Business Suite</span></div></div></div>",
+        unsafe_allow_html=True)
+
+
+def titulo_pagina(titulo, sub=None):
+    st.markdown(f"<div class='pag-tit'>{titulo}</div>" + (f"<div class='pag-sub'>{sub}</div>" if sub else ""), unsafe_allow_html=True)
+
+
+def rotulo(txt, color, icono=None):
+    """Título de panel en el color de la red, con su icono a la derecha."""
+    ico = ICONOS.get(icono, "") if icono else ""
+    st.markdown(f"<div style='display:flex;justify-content:space-between;align-items:center;font-weight:600;color:{color};margin:4px 0 -4px'>"
+                f"<span>{txt}</span><span class='ico' style='width:34px;height:34px;border-radius:10px;background:{color}1F;color:{color}'>{ico}</span></div>"
+                if ico else f"<div style='font-weight:600;color:{color};margin:6px 0 -4px'>{txt}</div>", unsafe_allow_html=True)
