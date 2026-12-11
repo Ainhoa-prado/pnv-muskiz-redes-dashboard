@@ -6,11 +6,12 @@
 \usepackage{fontspec}
 \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
 \usepackage[table]{xcolor}
-\usepackage{graphicx,enumitem,titlesec,fancyhdr,microtype,booktabs,tabularx,array,tikz}
+\usepackage{graphicx,enumitem,titlesec,fancyhdr,microtype,booktabs,tabularx,array,tikz,tocloft}
 \usepackage[most]{tcolorbox}
 \usepackage[hidelinks,pdftitle={Informe de redes sociales},pdfauthor={Ainhoa Prado}]{hyperref}
 
-\setmainfont{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Regular,BoldFont=Inter-SemiBold,
+\setmainfont{Liberation Serif}
+\newfontfamily\sans{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Regular,BoldFont=Inter-SemiBold,
   ItalicFont=Inter-Italic,BoldItalicFont=Inter-SemiBoldItalic]
 \newfontfamily\light{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Light]
 \newfontfamily\medio{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Medium]
@@ -27,32 +28,40 @@
 \definecolor{paper}{HTML}{F5F7FA}
 \color{ink}
 
-\linespread{1.18}
+\linespread{1.12}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0.55em}
 \setlist{nosep,leftmargin=1.1em,itemsep=0.3em,topsep=0.3em}
-\setlist[itemize,1]{label={\textcolor{amber}{\raisebox{0.15em}{\rule{0.32em}{0.32em}}}}}
+\setlist[itemize,1]{label={\textcolor{amber}{\rule{0.42em}{0.42em}}}}
 \renewcommand{\arraystretch}{1.25}
 \setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
 \arrayrulecolor{rule}
 
-\titleformat{\section}{\medio\fontsize{17}{21}\selectfont\color{navy}}{\color{amber}\thesection}{0.6em}{}
-\titlespacing*{\section}{0pt}{0.6em}{0.9em}
-\titleformat{\subsection}{\medio\fontsize{11.5}{14}\selectfont\color{navy}}{}{0pt}{}
+\titleformat{\section}{\medio\Large\color{navy}}{\color{amber}\thesection.}{0.6em}{}[{\color{amber}\titlerule[1.2pt]}]
+\titlespacing*{\section}{0pt}{1.2em}{0.9em}
+\titleformat{\subsection}{\medio\large\color{navy}}{}{0pt}{}
 \titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
 \renewcommand{\thesection}{\arabic{section}}
 
 \pagestyle{fancy}\fancyhf{}
 \renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}
-\fancyfoot[L]{\light\scriptsize\color{grey}EAJ-PNV Muskiz · Informe de redes sociales · \vMes{} 2026}
-\fancyfoot[R]{\scriptsize\color{grey}\thepage}
+\renewcommand{\footrulewidth}{0.4pt}\renewcommand{\footrule}{{\color{navy!20}\hrule width\headwidth height\footrulewidth}}
+\fancyfoot[L]{\sans\scriptsize\color{grey}Ainhoa Prado · Data Analyst}
+\fancyfoot[C]{\sans\scriptsize\color{grey}EAJ-PNV Muskiz · Instagram y Facebook}
+\fancyfoot[R]{\sans\scriptsize\color{navy}\thepage}
+\fancypagestyle{plain}{\fancyhf{}\renewcommand{\footrulewidth}{0pt}}
+\renewcommand{\cftsecfont}{\sans\color{navy}}\renewcommand{\cftsecpagefont}{\sans\color{navy}}
+\renewcommand{\cftsubsecfont}{\sans\small\color{grey}}\renewcommand{\cftsubsecpagefont}{\sans\small\color{grey}}
+\renewcommand{\cftsecleader}{\cftdotfill{\cftdotsep}}\setlength{\cftbeforesecskip}{0.7em}
+\renewcommand{\cftsecaftersnum}{.}
 
 % Nota de lectura: texto pequeño con una línea fina a la izquierda, sin caja.
 \newtcolorbox{nota}{blanker,breakable,borderline west={0.8pt}{0pt}{amber},left=9pt,
-  before skip=0.5em,after skip=0.7em,fontupper=\footnotesize\color{grey}}
+  before skip=0.5em,after skip=0.7em,fontupper=\sans\footnotesize\color{grey}}
 \newcommand{\cl}{\textbf{\color{ink}Cómo leerlo.}\ }
 \newcommand{\fig}[2][1]{\par\begin{center}\includegraphics[width=#1\linewidth]{img/#2.pdf}\end{center}\vspace{-0.6em}}
 \newcommand{\rotulo}[1]{{\medio\small\color{navy}#1}\par\vspace{-0.2em}}
+\newcommand{\cifra}[2]{{\medio\fontsize{17}{20}\selectfont\color{navy}#1}\\[-1pt]{\sans\scriptsize\color{grey}#2}\\[8pt]}
 \newcommand{\dosfig}[4]{\par\noindent
   \begin{minipage}[t]{0.485\linewidth}\rotulo{#1}\includegraphics[width=\linewidth]{img/#2.pdf}\end{minipage}\hfill
   \begin{minipage}[t]{0.485\linewidth}\rotulo{#3}\includegraphics[width=\linewidth]{img/#4.pdf}\end{minipage}\par}
@@ -70,19 +79,33 @@
   \fill[navy!8] ([xshift=2.2cm,yshift=1.6cm]current page.south west) circle (3.6cm);
   \node[anchor=north west,align=left,text=grey,font=\medio\footnotesize] at ([xshift=2.4cm,yshift=-2.6cm]current page.north west)
     {EAJ-PNV MUSKIZ\\[2pt]INSTAGRAM Y FACEBOOK};
-  \node[anchor=west,align=left,text=navy] at ([xshift=2.4cm,yshift=1.5cm]current page.west)
+  \node[anchor=west,align=left,text=navy,font=\sans] at ([xshift=2.4cm,yshift=1.5cm]current page.west)
     {{\light\fontsize{40}{44}\selectfont Informe de}\\[6pt]{\medio\fontsize{40}{44}\selectfont redes sociales}};
   \draw[amber,line width=1.4pt] ([xshift=2.4cm,yshift=-0.9cm]current page.west) -- ++(2.2cm,0);
-  \node[anchor=north west,align=left,text=navy] at ([xshift=2.4cm,yshift=-1.4cm]current page.west)
+  \node[anchor=north west,align=left,text=navy,font=\sans] at ([xshift=2.4cm,yshift=-1.4cm]current page.west)
     {{\fontsize{15}{18}\selectfont \vMes{} 2026}\\[4pt]{\footnotesize\color{grey}Evolución de enero a \vmes{} · datos hasta el \vCorte}};
-  \node[anchor=south east,align=right,text=navy] at ([xshift=-2.4cm,yshift=2.4cm]current page.south east)
+  \node[anchor=south east,align=right,text=navy,font=\sans] at ([xshift=-2.4cm,yshift=2.4cm]current page.south east)
     {{\medio Ainhoa Prado}\\[2pt]{\footnotesize\color{grey}Data Analyst}};
 \end{tikzpicture}
 \newpage
 
+\thispagestyle{plain}
+{\medio\Large\color{navy} Informe de redes sociales · \vMes{} 2026}\\[0.3em]
+{\sans\color{grey} Ainhoa Prado · Data Analyst}\\
+{\sans\small\color{grey} EAJ-PNV Muskiz · Instagram y Facebook · datos hasta el \vCorte}
+
+\vspace{0.6em}
+{\sans\small Para el seguimiento y la exploración de los datos: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{\textcolor{fblue}{\underline{dashboard interactivo}}}.}
+
+\vspace{1.4em}
+{\medio\Large\color{navy} Índice}\\[-0.3em]{\color{amber}\rule{\linewidth}{1.2pt}}
+\renewcommand{\contentsname}{}
+{\let\clearpage\relax\vspace{-2.5em}\tableofcontents}
+\newpage
+
 % ───────────────────────── Resumen
-\section*{Resumen ejecutivo}
-{\light\large\color{navy} Instagram se recupera en \vmes{} frente a \vprev{}, pero las dos cuentas cierran el otoño muy por debajo de sus mejores meses. La caída coincide con la menor actividad en el muro desde septiembre; en Facebook, nula durante dos meses.}
+\section*{Resumen ejecutivo}\addcontentsline{toc}{section}{Resumen ejecutivo}
+{\large\color{navy} Instagram se recupera en \vmes{} frente a \vprev{}, pero las dos cuentas cierran el otoño muy por debajo de sus mejores meses. La caída coincide con la menor actividad en el muro desde septiembre; en Facebook, nula durante dos meses.}
 
 \vspace{0.4em}
 \begin{itemize}
@@ -96,13 +119,13 @@
 \subsection*{Decisiones que plantea este informe}
 \vspace{0.2em}{\color{rule}\hrule height 0.5pt}\vspace{0.5em}
 \begin{enumerate}[leftmargin=1.6em,label={\color{amber}\medio\arabic*}]
-\item Fijar una cadencia mínima de publicaciones propias en el muro y quién aporta el contenido (en \vmes{}: \vBiokIGsem{} por semana en Instagram frente a la meta propuesta de 3).
+\item Fijar una cadencia mínima de publicaciones propias en el muro y quién aporta el contenido (en \vmes{}: \vPubIGsem{} por semana en Instagram frente a la meta propuesta de 3).
 \item Decidir si Facebook sigue siendo un canal activo.
 \item Dar prioridad en el calendario a resultados de gestión y a contenidos con la candidata.
 \end{enumerate}
 
 \subsection*{Indicadores de \vmes{}}
-{\footnotesize
+{\sans\footnotesize
 \begin{tabularx}{\linewidth}{@{}l X r r r r@{}}
 \toprule
 \textcolor{grey}{Red} & \textcolor{grey}{Indicador} & \textcolor{grey}{\vMes} & \textcolor{grey}{\vPrev} & \textcolor{grey}{Variación} & \textcolor{grey}{Mes típico} \\
@@ -157,7 +180,7 @@ La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \
 \end{itemize}
 
 \subsection{Las cinco publicaciones más vistas}
-{\footnotesize
+{\sans\footnotesize
 \begin{tabularx}{\linewidth}{@{}l X l r@{}}
 \toprule
 \textcolor{grey}{Fecha} & \textcolor{grey}{Publicación} & \textcolor{grey}{Red} & \textcolor{grey}{Visualizaciones} \\
@@ -166,6 +189,29 @@ La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \
 \bottomrule
 \end{tabularx}}
 \begin{nota}En las publicaciones compartidas en Instagram y Facebook, la cifra suma las dos redes, como las agrupa Meta.\end{nota}
+
+\newpage
+\subsection{Publicaciones destacadas}
+{\sans\scriptsize\color{igreen}PUBLICACIÓN DESTACADA DEL AÑO}\\[-2pt]
+{\medio\color{navy}Nuevas cámaras de seguridad · 21 de julio}\par\vspace{0.3em}
+\noindent\begin{minipage}[t]{0.64\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{ficha_ano.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.32\linewidth}\vspace{2pt}
+\cifra{\vCamVis}{visualizaciones (\vCamVisFB{} FB + \vCamVisIG{} IG)}
+\cifra{\vCamFBesp}{espectadores en Facebook}
+\cifra{\vCamInt}{interacciones entre las dos redes}
+{\sans\scriptsize Facebook aportó \vCamPFB{} de sus visualizaciones.}
+\end{minipage}
+
+\vspace{1.2em}
+{\sans\scriptsize\color{igreen}PUBLICACIÓN PROPIA DE \MakeUppercase{\vmes}}\\[-2pt]
+{\medio\color{navy}\vPropiaFormatoM{} del \vPropiaFecha}\par\vspace{0.3em}
+\noindent\begin{minipage}[t]{0.56\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{ficha_mes.png}\end{minipage}\hfill
+\begin{minipage}[t]{0.4\linewidth}\vspace{2pt}
+\cifra{\vPropiaVis}{visualizaciones}
+\cifra{\vPropiaAlc}{cuentas alcanzadas}
+\cifra{\vPropiaInt}{interacciones en la exportación de Meta}
+{\sans\scriptsize Fue la única publicación propia en el muro del mes. Meta la sitúa por debajo de la curva habitual de la cuenta (línea gris). La ficha de Meta marca 30 interacciones porque cuenta acciones que la exportación no desglosa.}
+\end{minipage}
 
 \subsection{Qué formato llega a más gente}
 Comparando cada red con sus propias cifras, el formato con más visualizaciones por publicación es \textbf{\vMejorFormato} (mediana de \vMejorFormatoMed). Las historias se ven mucho menos que cualquier publicación en el muro.
@@ -190,7 +236,7 @@ A \vCorte, Instagram tiene \vSegIG{} seguidores y Facebook \vSegFB. Tres rasgos 
 \dosfig{Edad de los seguidores}{edad}{Hombres y mujeres}{sexo}
 
 \subsection{Dónde están}
-{\footnotesize
+{\sans\footnotesize
 \begin{tabularx}{\linewidth}{@{}X r @{\hspace{2.5em}} X r@{}}
 \toprule
 \textcolor{igreen}{Instagram} & \textcolor{grey}{\%} & \textcolor{fblue}{Facebook} & \textcolor{grey}{\%} \\
@@ -201,32 +247,11 @@ A \vCorte, Instagram tiene \vSegIG{} seguidores y Facebook \vSegFB. Tres rasgos 
 \begin{nota}Ubicación que Meta atribuye a cada cuenta; solo da las diez ciudades principales. Es la audiencia de hoy: Meta no permite verla a fin de mes.\end{nota}
 
 \subsection{Crecimiento}
-Facebook ganó \vFBaltas{} seguidores y perdió \vFBbajas{} entre enero y \vmes: \vFBnetos{} netos, \vFBnetosMayo{} de ellos en mayo. Instagram no da bajas; comparando totales, pasó de \vSegIGini{} seguidores a finales de 2025 (informe de BIOK) a \vSegIG{} hoy (\vSegIGdif).
+Facebook ganó \vFBaltas{} seguidores y perdió \vFBbajas{} entre enero y \vmes: \vFBnetos{} netos, \vFBnetosMayo{} de ellos en mayo. Instagram no da bajas; comparando totales, pasó de \vSegIGini{} seguidores a finales de 2025 (informe de diciembre de 2025) a \vSegIG{} hoy (\vSegIGdif).
 \dosfig{Facebook · seguidores netos por mes}{fb_netos}{Instagram · seguidores nuevos por mes}{ig_nuevos}
-\begin{nota}Con totales, Facebook pasa de \vSegFBini{} (BIOK, diciembre de 2025) a \vSegFB{} (\vSegFBdif), algo menos que las \vFBnetos{} altas netas que suma Meta mes a mes. Meta no explica la diferencia; puede deberse a cuentas desactivadas o eliminadas.\end{nota}
-
-% ───────────────────────── Anexo
-\section*{Anexo · Comparación con los informes de BIOK}
-El informe de diciembre de 2025 de BIOK daba, por red, publicaciones, seguidores, promedio de alcance por publicación, interacciones y un «engagement». Recalculados con los mismos criterios para \vmes:
-
-{\footnotesize
-\begin{tabularx}{\linewidth}{@{}X r r X@{}}
-\toprule
-\textcolor{grey}{Indicador de BIOK} & \textcolor{grey}{BIOK dic. 2025} & \textcolor{grey}{\vMes{} 2026} & \textcolor{grey}{Comentario} \\
-\midrule
-\ig{Instagram} · publicaciones & 8 & \vBiokIGpubs & \vBiokIGsem{} por semana \\
-\ig{Instagram} · seguidores & 582 & \vSegIG & \\
-\ig{Instagram} · alcance medio por publicación & 566 & \vBiokIGalc & sobre \vBiokIGcon{} publicación con alcance \\
-\ig{Instagram} · engagement & 5,32\,\% & \vBiokIGeng & interacciones ÷ alcance de las publicaciones \\
-\addlinespace[3pt]
-\fb{Facebook} · publicaciones & 8 & \vBiokFBpubs & sin publicaciones en el muro \\
-\fb{Facebook} · seguidores & 904 & \vSegFB & \\
-\fb{Facebook} · interacciones & 3.416 & \vFBint & BIOK incluía 2.962 clics; no comparable \\
-\bottomrule
-\end{tabularx}}
-\begin{nota}El engagement de BIOK se reconstruye con sus propias cifras: 241 ÷ (566 × 8) = 5,32\,\% en Instagram y 3.416 ÷ (1.319 × 8) = 32,4\,\% en Facebook. Sus interacciones de Facebook suman 2.962 «clics» (no son clics en enlaces: Meta da 0), por eso no se comparan. La tabla también está en el dashboard, en «Estado del mes».\end{nota}
+\begin{nota}Con totales, Facebook pasa de \vSegFBini{} (diciembre de 2025) a \vSegFB{} (\vSegFBdif), algo menos que las \vFBnetos{} altas netas que suma Meta mes a mes. Meta no explica la diferencia; puede deberse a cuentas desactivadas o eliminadas.\end{nota}
 
 \vfill
-{\scriptsize\color{grey} Fuente: Meta Business Suite (solo lectura). Resúmenes mensuales hasta el 30 de noviembre; actividad diaria y contenido hasta el \vCorte; audiencia a \vCorte. Dashboard: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{panel-redes-ainhoa-prado.streamlit.app}. Cifras y gráficos generados con el mismo código que el dashboard (informe/generar.py).}
+{\sans\scriptsize\color{grey} Fuente: Meta Business Suite (solo lectura). Resúmenes mensuales hasta el 30 de noviembre; actividad diaria y contenido hasta el \vCorte; audiencia a \vCorte. Dashboard: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{panel-redes-ainhoa-prado.streamlit.app}. Cifras y gráficos generados con el mismo código que el dashboard (informe/generar.py).}
 
 \end{document}

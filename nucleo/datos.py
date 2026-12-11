@@ -15,7 +15,7 @@ MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "
 INTERACCIONES_IG = ["me_gusta", "comentarios", "compartidos", "guardados", "respuestas"]
 PLURAL = {"Foto": "Fotos", "Reel": "Reels", "Multimedia": "Publicaciones multimedia", "Secuencia": "Secuencias", "Historia": "Historias"}
 RED_N = {"IG": "Instagram", "FB": "Facebook"}
-FB_SEGUIDORES_BIOK = 904   # seguidores de Facebook en el informe de BIOK de diciembre de 2025 (pág. Facebook)
+FB_SEGUIDORES_INICIO = 904   # seguidores de Facebook a 31-12-2025, según el informe de diciembre de 2025
 
 
 def nombre_mes(m):
@@ -106,7 +106,7 @@ class Modelo:
         si = self.D["seguidores_ig"].sort_values("fecha")
         sf = self.D["seguidores_fb"]
         return {"ig": int(seg["IG"]), "fb": int(seg["FB"]),
-                "ig_inicio": int(si["seguidores"].iloc[0]), "fb_inicio": FB_SEGUIDORES_BIOK, "ig_dif": int(si["seguidores"].iloc[-1] - si["seguidores"].iloc[0]),
+                "ig_inicio": int(si["seguidores"].iloc[0]), "fb_inicio": FB_SEGUIDORES_INICIO, "ig_dif": int(si["seguidores"].iloc[-1] - si["seguidores"].iloc[0]),
                 "fb_altas": int(sf["fb_altas"].sum()), "fb_bajas": int(sf["fb_bajas"].sum()), "fb_netos": int(sf["fb_netos"].sum()),
                 "fb_netos_mayo": int(sf.set_index("mes").loc["2026-05", "fb_netos"])}
 
@@ -200,11 +200,11 @@ def variacion(v, prev, minimo=20):
     return (v - prev) / prev
 
 
-def indicadores_biok(m, mes):
-    """Indicadores del informe mensual de BIOK recalculados con nuestros datos para un mes.
+def indicadores_publicacion(m, mes):
+    """Indicadores por publicación de un mes, como los del informe externo de diciembre de 2025.
 
-    BIOK (informe de diciembre de 2025) daba por red: publicaciones, seguidores, promedio de alcance por
-    publicación, interacciones de las publicaciones y un «engagement» que, con sus propias cifras, equivale a
+    Ese informe daba por red: publicaciones, seguidores, promedio de alcance por
+    publicación, interacciones de las publicaciones y un «engagement» que, con sus cifras, equivale a
     interacciones / (promedio de alcance por publicación × publicaciones). Aquí se calcula igual, pero solo
     con las publicaciones que tienen alcance en la exportación (las colaboraciones de otras cuentas no lo traen).
     En Facebook, el alcance por publicación es «espectadores».

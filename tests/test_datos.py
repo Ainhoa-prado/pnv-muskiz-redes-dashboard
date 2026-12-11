@@ -6,7 +6,7 @@ import pandas as pd
 import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
-from nucleo.datos import Modelo, cargar, indicadores_biok  # noqa: E402
+from nucleo.datos import Modelo, cargar, indicadores_publicacion  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -60,7 +60,7 @@ def test_cifras_clave(m):
     assert ok.index[0] == "Secuencias en Instagram"
 
 
-def test_engagement_biok(m):
-    b = indicadores_biok(m, "2026-11")
+def test_indicadores_publicacion(m):
+    b = indicadores_publicacion(m, "2026-11")
     assert b["FB"]["publicaciones"] == 0 and b["FB"]["engagement"] is None
     assert b["IG"]["publicaciones"] == 2
