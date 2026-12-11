@@ -1,0 +1,232 @@
+% Informe mensual de redes · EAJ-PNV Muskiz
+% Plantilla: todas las cifras (\v...) y tablas (\tabla...) se generan en build/cifras.tex con informe/generar.py,
+% y los gráficos (build/img/*.pdf) salen de las mismas funciones que el dashboard (nucleo/figuras.py).
+\documentclass[10pt,a4paper]{article}
+\usepackage[a4paper,top=2.4cm,bottom=2.3cm,left=2.4cm,right=2.4cm,headheight=14pt,footskip=1.1cm]{geometry}
+\usepackage{fontspec}
+\usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
+\usepackage[table]{xcolor}
+\usepackage{graphicx,enumitem,titlesec,fancyhdr,microtype,booktabs,tabularx,array,tikz}
+\usepackage[most]{tcolorbox}
+\usepackage[hidelinks,pdftitle={Informe de redes sociales},pdfauthor={Ainhoa Prado}]{hyperref}
+
+\setmainfont{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Regular,BoldFont=Inter-SemiBold,
+  ItalicFont=Inter-Italic,BoldItalicFont=Inter-SemiBoldItalic]
+\newfontfamily\light{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Light]
+\newfontfamily\medio{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Medium]
+
+\input{cifras.tex}
+
+\definecolor{navy}{HTML}{1B2A4A}
+\definecolor{ink}{HTML}{2B3445}
+\definecolor{amber}{HTML}{E2A63A}
+\definecolor{igreen}{HTML}{2E8B5E}
+\definecolor{fblue}{HTML}{4F86C6}
+\definecolor{grey}{HTML}{6E7A8C}
+\definecolor{rule}{HTML}{D9DEE6}
+\definecolor{paper}{HTML}{F5F7FA}
+\color{ink}
+
+\linespread{1.18}
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{0.55em}
+\setlist{nosep,leftmargin=1.1em,itemsep=0.3em,topsep=0.3em}
+\setlist[itemize,1]{label={\textcolor{amber}{\raisebox{0.15em}{\rule{0.32em}{0.32em}}}}}
+\renewcommand{\arraystretch}{1.25}
+\setlength{\aboverulesep}{0pt}\setlength{\belowrulesep}{0pt}
+\arrayrulecolor{rule}
+
+\titleformat{\section}{\medio\fontsize{17}{21}\selectfont\color{navy}}{\color{amber}\thesection}{0.6em}{}
+\titlespacing*{\section}{0pt}{0.6em}{0.9em}
+\titleformat{\subsection}{\medio\fontsize{11.5}{14}\selectfont\color{navy}}{}{0pt}{}
+\titlespacing*{\subsection}{0pt}{1.1em}{0.35em}
+\renewcommand{\thesection}{\arabic{section}}
+
+\pagestyle{fancy}\fancyhf{}
+\renewcommand{\headrulewidth}{0pt}\renewcommand{\footrulewidth}{0pt}
+\fancyfoot[L]{\light\scriptsize\color{grey}EAJ-PNV Muskiz · Informe de redes sociales · \vMes{} 2026}
+\fancyfoot[R]{\scriptsize\color{grey}\thepage}
+
+% Nota de lectura: texto pequeño con una línea fina a la izquierda, sin caja.
+\newtcolorbox{nota}{blanker,breakable,borderline west={0.8pt}{0pt}{amber},left=9pt,
+  before skip=0.5em,after skip=0.7em,fontupper=\footnotesize\color{grey}}
+\newcommand{\cl}{\textbf{\color{ink}Cómo leerlo.}\ }
+\newcommand{\fig}[2][1]{\par\begin{center}\includegraphics[width=#1\linewidth]{img/#2.pdf}\end{center}\vspace{-0.6em}}
+\newcommand{\rotulo}[1]{{\medio\small\color{navy}#1}\par\vspace{-0.2em}}
+\newcommand{\dosfig}[4]{\par\noindent
+  \begin{minipage}[t]{0.485\linewidth}\rotulo{#1}\includegraphics[width=\linewidth]{img/#2.pdf}\end{minipage}\hfill
+  \begin{minipage}[t]{0.485\linewidth}\rotulo{#3}\includegraphics[width=\linewidth]{img/#4.pdf}\end{minipage}\par}
+\newcommand{\ig}[1]{\textcolor{igreen}{#1}}
+\newcommand{\fb}[1]{\textcolor{fblue}{#1}}
+
+\begin{document}
+
+% ───────────────────────── Portada
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[paper] (current page.south west) rectangle (current page.north east);
+  \fill[navy] ([xshift=-3.2cm,yshift=-1.6cm]current page.north east) circle (4.2cm);
+  \draw[rule,line width=0.5pt] ([xshift=-6.4cm,yshift=-4.4cm]current page.north east) circle (5.2cm);
+  \fill[navy!8] ([xshift=2.2cm,yshift=1.6cm]current page.south west) circle (3.6cm);
+  \node[anchor=north west,align=left,text=grey,font=\medio\footnotesize] at ([xshift=2.4cm,yshift=-2.6cm]current page.north west)
+    {EAJ-PNV MUSKIZ\\[2pt]INSTAGRAM Y FACEBOOK};
+  \node[anchor=west,align=left,text=navy] at ([xshift=2.4cm,yshift=1.5cm]current page.west)
+    {{\light\fontsize{40}{44}\selectfont Informe de}\\[6pt]{\medio\fontsize{40}{44}\selectfont redes sociales}};
+  \draw[amber,line width=1.4pt] ([xshift=2.4cm,yshift=-0.9cm]current page.west) -- ++(2.2cm,0);
+  \node[anchor=north west,align=left,text=navy] at ([xshift=2.4cm,yshift=-1.4cm]current page.west)
+    {{\fontsize{15}{18}\selectfont \vMes{} 2026}\\[4pt]{\footnotesize\color{grey}Evolución de enero a \vmes{} · datos hasta el \vCorte}};
+  \node[anchor=south east,align=right,text=navy] at ([xshift=-2.4cm,yshift=2.4cm]current page.south east)
+    {{\medio Ainhoa Prado}\\[2pt]{\footnotesize\color{grey}Data Analyst}};
+\end{tikzpicture}
+\newpage
+
+% ───────────────────────── Resumen
+\section*{Resumen ejecutivo}
+{\light\large\color{navy} Instagram se recupera en \vmes{} frente a \vprev{}, pero las dos cuentas cierran el otoño muy por debajo de sus mejores meses. La caída coincide con la menor actividad en el muro desde septiembre; en Facebook, nula durante dos meses.}
+
+\vspace{0.4em}
+\begin{itemize}
+\item \textbf{\ig{Instagram}:} \vIGalc{} cuentas alcanzadas en \vmes{}, \vIGxPrev{} veces las de \vprev{} (\vIGalcPrev), pero un \vIGvsMax{} menos que en \vIGalcMaxMes{}, su mejor mes.
+\item \textbf{\fb{Facebook}:} ninguna publicación en el muro en \vprev{} ni en \vmes{}. \vFBalc{} espectadores, el mínimo del año.
+\item \textbf{Actividad:} \vPubsPrev{} publicaciones en el muro en \vprev{} y \vPubsMes{} en \vmes{}, frente a \vPubsSep{} en septiembre. Solo una de esas cuatro salió de la cuenta propia; las otras tres fueron colaboraciones.
+\item \textbf{Cuándo se nos ve:} los días con publicación en el muro, o el siguiente, son el \vDiasPct{} del año, pero reúnen el \vVisPct{} de las visualizaciones.
+\item \textbf{Lo que mejor funcionó en 2026:} un resultado de gestión municipal (las cámaras de seguridad) y la presentación de la candidata.
+\end{itemize}
+
+\subsection*{Decisiones que plantea este informe}
+\vspace{0.2em}{\color{rule}\hrule height 0.5pt}\vspace{0.5em}
+\begin{enumerate}[leftmargin=1.6em,label={\color{amber}\medio\arabic*}]
+\item Fijar una cadencia mínima de publicaciones propias en el muro y quién aporta el contenido (en \vmes{}: \vBiokIGsem{} por semana en Instagram frente a la meta propuesta de 3).
+\item Decidir si Facebook sigue siendo un canal activo.
+\item Dar prioridad en el calendario a resultados de gestión y a contenidos con la candidata.
+\end{enumerate}
+
+\subsection*{Indicadores de \vmes{}}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}l X r r r r@{}}
+\toprule
+\textcolor{grey}{Red} & \textcolor{grey}{Indicador} & \textcolor{grey}{\vMes} & \textcolor{grey}{\vPrev} & \textcolor{grey}{Variación} & \textcolor{grey}{Mes típico} \\
+\midrule
+\tablaindicadores
+\bottomrule
+\end{tabularx}}
+\begin{nota}Mes típico: mediana de enero a \vmes{}. La variación solo se da cuando el mes anterior tiene al menos 20 unidades, como en el dashboard. Cuentas alcanzadas (Instagram) y espectadores (Facebook) son personas distintas en el mes: no se suman entre meses ni entre redes. En Facebook, los seguidores netos son altas menos bajas.\end{nota}
+
+\newpage
+% ───────────────────────── 1
+\section{Evolución del año}
+Instagram tiene dos picos: \textbf{mayo}, el mes de la presentación de la candidata, y \textbf{septiembre}, con la Azoka y el Alderdi Eguna (\vIGalcMax{} y \vIGalcSep{} cuentas). En \vprev{} cayó a \vIGalcPrev{}, su segundo peor mes tras enero, y en \vmes{} repuntó a \vIGalc.
+
+\dosfig{Instagram · cuentas alcanzadas}{alcance_ig}{Facebook · espectadores}{alcance_fb}
+\begin{nota}Barra en color pleno: \vmes. Línea punteada: mes típico. Cada gráfico tiene su escala. Mayo y julio de Facebook son cifras que Meta muestra redondeadas.\end{nota}
+
+Las interacciones de Instagram siguen el mismo dibujo: \vIGintSep{} en septiembre, \vIGintPrev{} en \vprev{} y \vIGint{} en \vmes.
+\dosfig{Instagram · interacciones}{inter_ig}{Facebook · interacciones}{inter_fb}
+
+\subsection{Facebook depende de piezas sueltas}
+Sus dos meses más altos se explican por una o dos publicaciones:
+\begin{itemize}
+\item \textbf{Julio:} la publicación de las cámaras de seguridad tuvo \vCamFBesp{} espectadores en Facebook, en un mes de unos \vFBjul.
+\item \textbf{Mayo:} la presentación de la candidata (\vCandEsp) y el agradecimiento del 6 de mayo (\vAgrEsp) sostienen un mes de unos \vFBmay.
+\end{itemize}
+En los \vFBsinN{} meses sin publicaciones en el muro de Facebook (\vFBsinMeses) el alcance quedó entre \vFBsinMin{} y \vFBsinMax{} espectadores; con publicaciones, entre \vFBconMin{} y unos \vFBconMax, según la pieza.
+\begin{nota}Los espectadores de una publicación cuentan toda su vida y pueden seguir sumando después de su mes: por eso en abril la más vista (\vAbrTop) supera al total mensual (\vAbrMes).\end{nota}
+
+\newpage
+% ───────────────────────── 2
+\section{Ritmo de publicación}
+El alcance se concentra en pocos días. Los \vDiasN{} días con una publicación en el muro, o el siguiente, son el \vDiasPct{} de los \vDiasTot{} días analizados, pero reúnen el \vVisPct{} de las visualizaciones. Un día así tiene una mediana de \vMedCon{} visualizaciones; uno sin publicación, \vMedSin. De los 20 días con más visualizaciones, \vTopVeinte{} coinciden con una publicación.
+
+\rotulo{Visualizaciones por día}
+\fig{ritmo_diario}
+\begin{nota}Rombo ámbar: día con publicación en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones. Los cálculos usan días completos: el \vCorte{} es un día parcial y no se cuenta.\end{nota}
+
+\dosfig{Un día con publicación frente a uno sin ella (mediana)}{con_sin}{Los 20 días con más visualizaciones}{top20}
+
+\subsection{¿Más publicaciones, más interacciones?}
+La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \vPubsPrev{} en \vprev{} y \vPubsMes{} en \vmes}. De esas cuatro, solo una salió de la cuenta propia (el \vPropiaFormato{} del \vPropiaFecha, con \vPropiaVis{} visualizaciones y \vPropiaAlc{} cuentas alcanzadas). Los meses con más publicaciones tuvieron más interacciones en Instagram (correlación de rangos de \vRho{} en \vNMeses{} meses). Es una asociación: no demuestra por sí sola que publicar más las genere.
+\dosfig{Publicaciones en el muro, por mes}{pubs}{Interacciones en Instagram, por mes}{pubs_inter}
+
+\textbf{El formato importa.} En \vmes{} hubo \vHistMes{} historias, la cifra más alta desde marzo, frente a \vPubsMes{} publicaciones en el muro. Una historia típica tiene \vMedHist{} visualizaciones; una publicación en el muro de Instagram, \vMedMuroIG: unas \vVecesHist{} veces más.
+
+% ───────────────────────── 3
+\section{Contenido que mejor funcionó}
+\begin{itemize}
+\item \textbf{La más vista:} las nuevas cámaras de seguridad (21 de julio), con \vCamVis{} visualizaciones entre las dos redes (\vCamVisFB{} en Facebook y \vCamVisIG{} en Instagram). Es un resultado concreto de gestión, con importe y ubicaciones.
+\item \textbf{La de más respuesta:} la presentación de Nahikari Pérez Viso como candidata (12 de mayo), con \vCandInt{} interacciones y \vCandSeg{} seguidores atribuidos en Instagram, los máximos del año en ambos indicadores.
+\end{itemize}
+
+\subsection{Las cinco publicaciones más vistas}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}l X l r@{}}
+\toprule
+\textcolor{grey}{Fecha} & \textcolor{grey}{Publicación} & \textcolor{grey}{Red} & \textcolor{grey}{Visualizaciones} \\
+\midrule
+\tablatop
+\bottomrule
+\end{tabularx}}
+\begin{nota}En las publicaciones compartidas en Instagram y Facebook, la cifra suma las dos redes, como las agrupa Meta.\end{nota}
+
+\subsection{Qué formato llega a más gente}
+Comparando cada red con sus propias cifras, el formato con más visualizaciones por publicación es \textbf{\vMejorFormato} (mediana de \vMejorFormatoMed). Las historias se ven mucho menos que cualquier publicación en el muro.
+\fig[0.92]{formatos}
+\begin{nota}Mediana de visualizaciones por publicación, de enero a \vmes. Entre paréntesis, el número de publicaciones. En las compartidas, Facebook e Instagram aportan cada uno su parte, no la suma.\end{nota}
+
+\subsection{Publicar en las dos redes a la vez}
+Las \vCrN{} publicaciones compartidas suman \vCrVis{} visualizaciones: \vCrVisFB{} en Facebook (\vCrPVisFB) y \vCrVisIG{} en Instagram (\vCrPVisIG). En interacciones el reparto cambia: \vCrIntIG{} en Instagram (\vCrPIntIG) y \vCrIntFB{} en Facebook (\vCrPIntFB), e Instagram supera a Facebook en las \vCrN.
+
+En visualizaciones ninguna red gana con claridad: Instagram va por delante en \vCrIGganaVis{} y Facebook en \vCrFBganaVis, con medianas de \vCrMedVisIG{} y \vCrMedVisFB. Lo que inclina el total hacia Facebook son dos casos, las cámaras y el agradecimiento del 6 de mayo, que reúnen el \vCrPDosFB{} de sus visualizaciones. Por cada visualización, Instagram obtiene unas \vCrVeces{} veces más interacciones (\vCrTasaIG{} frente a \vCrTasaFB).
+\fig[0.8]{reparto}
+\begin{nota}Son pocos casos con temas distintos y Meta no permite saber si una misma persona vio la publicación en las dos redes. Indica qué aporta cada red, no que compartir en ambas rinda más o menos.\end{nota}
+
+% ───────────────────────── 4
+\section{Audiencia}
+A \vCorte, Instagram tiene \vSegIG{} seguidores y Facebook \vSegFB. Tres rasgos definen la audiencia:
+\begin{itemize}
+\item \textbf{Poco local:} el \vMuskizIG\,\% de los seguidores de Instagram y el \vMuskizFB\,\% de los de Facebook figuran en Muskiz. En Facebook, la primera ciudad es \vTopFB{} (\vTopFBv\,\%).
+\item \textbf{Madura:} el \vIGmasCuarenta{} de los seguidores de Instagram tiene 45 años o más; en Facebook, el \vFBmasCincuenta{} supera los 55.
+\item \textbf{Mayoritariamente masculina:} el \vHomIG\,\% en Instagram y el \vHomFB\,\% en Facebook.
+\end{itemize}
+\dosfig{Edad de los seguidores}{edad}{Hombres y mujeres}{sexo}
+
+\subsection{Dónde están}
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}X r @{\hspace{2.5em}} X r@{}}
+\toprule
+\textcolor{igreen}{Instagram} & \textcolor{grey}{\%} & \textcolor{fblue}{Facebook} & \textcolor{grey}{\%} \\
+\midrule
+\tablaciudades
+\bottomrule
+\end{tabularx}}
+\begin{nota}Ubicación que Meta atribuye a cada cuenta; solo da las diez ciudades principales. Es la audiencia de hoy: Meta no permite verla a fin de mes.\end{nota}
+
+\subsection{Crecimiento}
+Facebook ganó \vFBaltas{} seguidores y perdió \vFBbajas{} entre enero y \vmes: \vFBnetos{} netos, \vFBnetosMayo{} de ellos en mayo. Instagram no da bajas; comparando totales, pasó de \vSegIGini{} seguidores a finales de 2025 (informe de BIOK) a \vSegIG{} hoy (\vSegIGdif).
+\dosfig{Facebook · seguidores netos por mes}{fb_netos}{Instagram · seguidores nuevos por mes}{ig_nuevos}
+\begin{nota}Con totales, Facebook pasa de \vSegFBini{} (BIOK, diciembre de 2025) a \vSegFB{} (\vSegFBdif), algo menos que las \vFBnetos{} altas netas que suma Meta mes a mes. Meta no explica la diferencia; puede deberse a cuentas desactivadas o eliminadas.\end{nota}
+
+% ───────────────────────── Anexo
+\section*{Anexo · Comparación con los informes de BIOK}
+El informe de diciembre de 2025 de BIOK daba, por red, publicaciones, seguidores, promedio de alcance por publicación, interacciones y un «engagement». Recalculados con los mismos criterios para \vmes:
+
+{\footnotesize
+\begin{tabularx}{\linewidth}{@{}X r r X@{}}
+\toprule
+\textcolor{grey}{Indicador de BIOK} & \textcolor{grey}{BIOK dic. 2025} & \textcolor{grey}{\vMes{} 2026} & \textcolor{grey}{Comentario} \\
+\midrule
+\ig{Instagram} · publicaciones & 8 & \vBiokIGpubs & \vBiokIGsem{} por semana \\
+\ig{Instagram} · seguidores & 582 & \vSegIG & \\
+\ig{Instagram} · alcance medio por publicación & 566 & \vBiokIGalc & sobre \vBiokIGcon{} publicación con alcance \\
+\ig{Instagram} · engagement & 5,32\,\% & \vBiokIGeng & interacciones ÷ alcance de las publicaciones \\
+\addlinespace[3pt]
+\fb{Facebook} · publicaciones & 8 & \vBiokFBpubs & sin publicaciones en el muro \\
+\fb{Facebook} · seguidores & 904 & \vSegFB & \\
+\fb{Facebook} · interacciones & 3.416 & \vFBint & BIOK incluía 2.962 clics; no comparable \\
+\bottomrule
+\end{tabularx}}
+\begin{nota}El engagement de BIOK se reconstruye con sus propias cifras: 241 ÷ (566 × 8) = 5,32\,\% en Instagram y 3.416 ÷ (1.319 × 8) = 32,4\,\% en Facebook. Sus interacciones de Facebook suman 2.962 «clics» (no son clics en enlaces: Meta da 0), por eso no se comparan. La tabla también está en el dashboard, en «Estado del mes».\end{nota}
+
+\vfill
+{\scriptsize\color{grey} Fuente: Meta Business Suite (solo lectura). Resúmenes mensuales hasta el 30 de noviembre; actividad diaria y contenido hasta el \vCorte; audiencia a \vCorte. Dashboard: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{panel-redes-ainhoa-prado.streamlit.app}. Cifras y gráficos generados con el mismo código que el dashboard (informe/generar.py).}
+
+\end{document}

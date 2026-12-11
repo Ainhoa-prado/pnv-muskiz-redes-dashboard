@@ -7,3 +7,4 @@ __pycache__/
 capturas/
 .pytest_cache/
 _prueba_vista.py
+informe/build/
