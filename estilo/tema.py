@@ -43,6 +43,11 @@ def css():
     h3 {{ font-size: 1.25rem !important; font-weight: 600; color: {NAVY}; letter-spacing: -0.015em; margin-top: 1.6rem; }}
     .pag-tit {{ font-size: 2rem; font-weight: 600; color: {NAVY}; letter-spacing: -0.02em; line-height: 1.15; margin: 6px 0 4px; }}
     .pag-sub {{ color: #5B677A; font-size: 1rem; margin-bottom: 14px; }}
+    /* Tarjetas de una misma fila con la misma altura */
+    [data-testid="stHorizontalBlock"] {{ align-items: stretch; }}
+    [data-testid="stColumn"] > [data-testid="stVerticalBlock"] {{ height: 100%; }}
+    [data-testid="stColumn"] > [data-testid="stVerticalBlock"] > [data-testid="stLayoutWrapper"]:has(> [class*="st-key-card_"]) {{ flex: 1 1 auto; }}
+    [data-testid="stLayoutWrapper"] > [class*="st-key-card_"] {{ height: 100%; }}
     [class*="st-key-card_ig_"], [class*="st-key-card_fb_"] {{ position: relative; }}
     [class*="st-key-card_ig_"] {{ border-top: 3px solid {IG} !important; }}
     [class*="st-key-card_fb_"] {{ border-top: 3px solid {FB} !important; }}
