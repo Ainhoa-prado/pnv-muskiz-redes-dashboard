@@ -13,7 +13,7 @@ import streamlit as st
 
 DATA = Path(__file__).parent / "fuente_unica" / "csv"   # fuente única (informe previo + exportaciones de Meta)
 from estilo import tema
-from estilo.componentes import ICONOS, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
+from estilo.componentes import ICONOS, cabecera, panel, reiniciar, delta_txt, fmt_n, leerlo, tile, titular_vista
 from estilo.graficos import barras, grafico_barras, grafico_kpi, grafico_serie, layout, nombre_mes
 from estilo.tema import AMBAR, DOWN, FB, FB_CLARO, FB_L, GREY, IG, IG_CLARO, IG_L, MESES, MESES_L, NAVY, UP
 
@@ -100,7 +100,7 @@ def frase_posicion(s, mes):
     return f"un {abs(d):.0%} {'por debajo' if d < 0 else 'por encima'} del mes típico"
 
 
-def kpi(titulo, s, color, mes, ayuda):
+def kpi(titulo, s, color, mes, ayuda, tono="claro"):
     """Tarjeta principal: valor, comparación con el mes anterior, serie del año con su banda habitual y contexto."""
     ss = s.loc[:mes]
     v = ss[mes]
@@ -116,10 +116,10 @@ def kpi(titulo, s, color, mes, ayuda):
             comp = f"vs {pm}: {fmt_n(prev)} · base pequeña, sin porcentaje"
     else:
         comp = "primer mes con datos"
-    with panel():
+    with panel(tono=tono):
         st.metric(titulo, fmt_n(v), help=ayuda)
         st.markdown(f"<div class='rango' style='margin:-10px 0 4px'>{comp}</div>", unsafe_allow_html=True)
-        st.plotly_chart(grafico_kpi(ss, color, mes), width="stretch", config={"displayModeBar": False})
+        st.plotly_chart(grafico_kpi(ss, color, mes, oscuro=tono != "claro"), width="stretch", config={"displayModeBar": False})
         st.markdown(
             f"<div class='rango'>{frase_posicion(ss, mes)}<br>rango del año {fmt_n(ss.min())}–{fmt_n(ss.max())} · "
             f"mes típico {fmt_n(ss.median())} · banda gris: rango habitual</div>", unsafe_allow_html=True)
@@ -205,7 +205,7 @@ def estado_mes():
     c1, c2, _ = st.columns([1, 1.4, 2])
     mes = c1.selectbox("Mes", meses[::-1], format_func=lambda m: f"{nombre_mes(m)} 2026", label_visibility="collapsed")
     red = c2.segmented_control("Red", ["Ambas", "Instagram", "Facebook"], default="Ambas", label_visibility="collapsed") or "Ambas"
-    st.title(f"Estado del mes · {nombre_mes(mes)} 2026")
+    cabecera(f"Estado del mes · {nombre_mes(mes)} 2026")
 
     ig_r, ig_i = serie("IG", "alcance_mes"), serie("IG", "interacciones")
     fb_r, fb_i = serie("FB", "alcance_mes"), serie("FB", "interacciones")
@@ -221,15 +221,15 @@ def estado_mes():
     if red == "Ambas":
         a, b = st.columns(2)
         with a:
-            kpi("Instagram · cuentas alcanzadas", ig_r, IG, mes, ayuda_ig)
+            kpi("Instagram · cuentas alcanzadas", ig_r, IG, mes, ayuda_ig, tono="ig")
             kpi("Instagram · interacciones", ig_i, IG, mes, "Interacciones en Instagram durante el mes.")
         with b:
-            kpi("Facebook · espectadores", fb_r, FB, mes, ayuda_fb)
+            kpi("Facebook · espectadores", fb_r, FB, mes, ayuda_fb, tono="fb")
             kpi("Facebook · interacciones", fb_i, FB, mes, "Interacciones en Facebook durante el mes.")
     else:
         a, b = st.columns(2)
         r, i, col, ay = (ig_r, ig_i, IG, ayuda_ig) if red == "Instagram" else (fb_r, fb_i, FB, ayuda_fb)
-        with a: kpi(f"{red} · {'cuentas alcanzadas' if red == 'Instagram' else 'espectadores'}", r, col, mes, ay)
+        with a: kpi(f"{red} · {'cuentas alcanzadas' if red == 'Instagram' else 'espectadores'}", r, col, mes, ay, tono="ig" if red == "Instagram" else "fb")
         with b: kpi(f"{red} · interacciones", i, col, mes, f"Interacciones en {red} durante el mes.")
 
     items = []
@@ -273,7 +273,7 @@ def rotulo(txt, color):
 
 
 def tendencia():
-    st.title("Tendencia del año")
+    cabecera("Tendencia del año")
     st.caption("Barra en color pleno: el último mes. Línea punteada: el mes típico (la mediana de los 11 meses). "
                "Cada gráfico tiene su propia escala.")
     fb_net = D["seguidores_fb"].set_index("mes")["fb_netos"].astype(float)
@@ -321,7 +321,7 @@ def _limpio(t, n=26):
 
 
 def ritmo():
-    st.title("Ritmo de publicación")
+    cabecera("Ritmo de publicación")
     st.caption("¿Se nota publicar en las visualizaciones? Del 1 de enero al 10 de diciembre de 2026.")
     f = dia.copy()
     f["total"] = f["ig_visualizaciones"] + f["fb_visualizaciones"]
@@ -414,7 +414,7 @@ RED_N = {"IG": "Instagram", "FB": "Facebook"}
 
 
 def contenido_vista():
-    st.title("Qué contenido funciona")
+    cabecera("Qué contenido funciona")
     d = cont[cont["formato"] != "Sin dato"].copy()
     d["grupo"] = d["formato"].map(PLURAL) + " en " + d["red_medida"].map(RED_N)
     n_total = len(d)
@@ -493,7 +493,7 @@ def contenido_vista():
 def audiencia_vista():
     import os
     import plotly.express as px
-    st.title("Audiencia")
+    cabecera("Audiencia")
     st.caption("Foto a 10 de diciembre de 2026. Meta no permite ver la audiencia de fechas anteriores.")
     a = D["audiencia"]
     seg = a[a["dimension"] == "Seguidores totales"].set_index("red")["valor"]
@@ -508,11 +508,12 @@ def audiencia_vista():
 
     # Fila 1 · cuatro cifras clave
     k = st.columns(4)
-    k[0].metric("Seguidores en Instagram", fmt_n(seg["IG"]), f"{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d} en lo que va de año", border=True)
-    k[1].metric("Seguidores en Facebook", fmt_n(seg["FB"]), f"{sf['fb_netos'].sum():+d} en lo que va de año", border=True)
+    with panel(k[0], "ig"):
+        st.metric("Seguidores en Instagram", fmt_n(seg["IG"]), f"{si['seguidores'].iloc[-1] - si['seguidores'].iloc[0]:+d} en lo que va de año")
+    with panel(k[1], "fb"):
+        st.metric("Seguidores en Facebook", fmt_n(seg["FB"]), f"{sf['fb_netos'].sum():+d} en lo que va de año")
     k[2].metric("Edad más habitual: 45 a 64 años", f"{tot_mid['IG']:.0f} % · {tot_mid['FB']:.0f} %", "Instagram · Facebook", delta_arrow="off", delta_color="off", border=True)
-    k[3].metric("Ciudad con más seguidores", f"{top1['IG']['categoria']} · {top1['FB']['categoria']}",
-                f"{top1['IG']['valor']:.0f} % en Instagram · {top1['FB']['valor']:.0f} % en Facebook", delta_arrow="off", delta_color="off", border=True)
+    k[3].metric("Ciudad nº 1 en Instagram", top1['IG']['categoria'], f"{top1['IG']['valor']:.0f} % · en Facebook: {top1['FB']['categoria']} ({top1['FB']['valor']:.0f} %)", delta_arrow="off", delta_color="off", border=True)
 
     # Fila 2 · ranking + mapa
     red_mapa = st.segmented_control("Red", ["Instagram", "Facebook"], default="Instagram", key="mapa_red", label_visibility="collapsed") or "Instagram"
@@ -573,10 +574,8 @@ def audiencia_vista():
             fig.add_trace(go.Pie(values=[sm[r], sh[r]], labels=["Mujeres", "Hombres"], hole=0.62, sort=False, direction="clockwise",
                                  marker=dict(colors=[col, "#D5DCE6"]), textinfo="none", hoverinfo="skip", showlegend=False,
                                  domain=dict(x=[0, 0.48] if r == "IG" else [0.52, 1], y=[0.05, 1]),
-                                 title=dict(text=f"{sm[r]:.0f} %<br>mujeres", font=dict(size=15, color=NAVY), position="middle center")))
-        fig.update_layout(height=330, margin=dict(l=0, r=0, t=10, b=30), paper_bgcolor="rgba(0,0,0,0)",
-                          annotations=[dict(x=0.24, y=-0.02, text="Instagram", showarrow=False, font=dict(size=14, color=NAVY)),
-                                       dict(x=0.76, y=-0.02, text="Facebook", showarrow=False, font=dict(size=14, color=NAVY))])
+                                 title=dict(text=f"<b>{sm[r]:.0f} %</b><br>mujeres<br><span style='font-size:12px'>{RED_N[r]}</span>", font=dict(size=15, color=NAVY), position="middle center")))
+        fig.update_layout(height=330, margin=dict(l=0, r=0, t=10, b=30), paper_bgcolor="rgba(0,0,0,0)")
         st.plotly_chart(fig, width="stretch", config={"displayModeBar": False})
         st.caption(f"Hay más hombres: {sh['IG']:.0f} % en Instagram y {sh['FB']:.0f} % en Facebook.")
     with panel(c3):

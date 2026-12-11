@@ -47,7 +47,7 @@ def main():
                 pg.on("pageerror", lambda e: errores.append(str(e)))
                 for nombre, ruta in VISTAS:
                     pg.goto(f"http://localhost:{PUERTO}/{ruta}")
-                    pg.wait_for_selector("h1", timeout=40000)
+                    pg.wait_for_selector("h1, .cab", timeout=40000)
                     pg.wait_for_timeout(3500)
                     if pg.locator('[data-testid="stException"]').count():
                         fallos.append(f"{nombre} ({disp}): excepción de Streamlit visible")

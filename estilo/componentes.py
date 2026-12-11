@@ -14,10 +14,10 @@ def reiniciar():
     _contador = itertools.count()
 
 
-def panel(padre=None):
+def panel(padre=None, tono="claro"):
     """Contenedor con borde = tarjeta. La clave `card_N` es el ancla CSS (.st-key-card_N): en las versiones
     actuales de Streamlit el contenedor con borde no tiene un selector propio estable."""
-    return (padre if padre is not None else st).container(border=True, key=f"card_{next(_contador)}")
+    return (padre if padre is not None else st).container(border=True, key=f"card_{tono}_{next(_contador)}")
 
 def fmt_n(x):
     return f"{x:,.0f}".replace(",", ".")
@@ -53,3 +53,13 @@ def leerlo(txt):
 
 def titular_vista(txt):
     st.markdown(f"<div class='titular'>{txt}</div>", unsafe_allow_html=True)
+
+
+def cabecera(titulo, sub=None):
+    """Banda de cabecera oscura de cada vista: da identidad y un ancla visual a la página."""
+    sub_h = f"<div class='sub'>{sub}</div>" if sub else ""
+    st.markdown(
+        "<div class='cab'><div class='kick'>Redes sociales · EAJ-PNV Muskiz</div>"
+        f"<div class='tit'>{titulo}</div>{sub_h}"
+        "<div class='leyenda'><span><i style='background:#5FC796'></i>Instagram</span>"
+        "<span><i style='background:#7DB1EC'></i>Facebook</span></div></div>", unsafe_allow_html=True)

@@ -24,13 +24,15 @@ def layout(fig, titulo, alto=380):
     return fig
 
 
-def grafico_kpi(s, color, mes):
+def grafico_kpi(s, color, mes, oscuro=False):
     """Serie mensual en el color de la red, banda del rango habitual (percentiles 25-75), mes típico y mes elegido."""
     q1, q3, med = s.quantile(0.25), s.quantile(0.75), s.median()
     xs = [nombre_mes(m) for m in s.index]
     fig = go.Figure()
-    fig.add_hrect(y0=q1, y1=q3, fillcolor="rgba(27,42,74,.045)", line_width=0, layer="below")
-    fig.add_hline(y=med, line=dict(color="rgba(27,42,74,.28)", width=1, dash="dot"), layer="below")
+    if oscuro:   # sobre panel oscuro: tono claro de la misma red y guías en blanco translúcido
+        color = {"#2E8B5E": "#7FD8A9", "#4F86C6": "#9CC3F2"}.get(color, color)
+    fig.add_hrect(y0=q1, y1=q3, fillcolor="rgba(255,255,255,.08)" if oscuro else "rgba(27,42,74,.045)", line_width=0, layer="below")
+    fig.add_hline(y=med, line=dict(color="rgba(255,255,255,.4)" if oscuro else "rgba(27,42,74,.28)", width=1, dash="dot"), layer="below")
     rgb = ",".join(str(int(color[i:i + 2], 16)) for i in (1, 3, 5))
     fig.add_scatter(x=xs, y=s.values, mode="lines", line=dict(color=color, width=3),
                     fill="tozeroy", fillgradient=dict(type="vertical", colorscale=[[0, f"rgba({rgb},0)"], [1, f"rgba({rgb},0.20)"]]),
@@ -38,8 +40,8 @@ def grafico_kpi(s, color, mes):
     fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
                     marker=dict(color=f"rgba({rgb},0.18)", size=24), hoverinfo="skip", showlegend=False)
     fig.add_scatter(x=[nombre_mes(mes)], y=[s[mes]], mode="markers",
-                    marker=dict(color=color, size=11, line=dict(color="white", width=2.5)), hoverinfo="skip", showlegend=False)
-    fig.update_xaxes(showgrid=False, tickfont=dict(size=10, color=GREY), fixedrange=True)
+                    marker=dict(color=color, size=11, line=dict(color="#0F1A30" if oscuro else "white", width=2.5)), hoverinfo="skip", showlegend=False)
+    fig.update_xaxes(showgrid=False, tickfont=dict(size=11, color="#B9C5D8" if oscuro else GREY), fixedrange=True)
     fig.update_yaxes(visible=False, range=[-float(s.max()) * 0.06, float(s.max()) * 1.15], fixedrange=True)
     fig.update_layout(height=150, margin=dict(l=0, r=0, t=6, b=0), plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
     return fig
