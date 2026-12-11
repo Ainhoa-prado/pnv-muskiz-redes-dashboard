@@ -96,6 +96,7 @@ def main():
     assert fb_r[mes] == fb_r.min() and prev not in fb_meses_pub and mes not in fb_meses_pub
     assert len(ult2) == 4 and (ult2["autoria"] == "Propia").sum() == 1
     propia_ult = ult2[ult2["autoria"] == "Propia"].iloc[0]
+    top_mes = muro[muro["mes"] == mes].sort_values("visualizaciones").iloc[-1]   # publicación destacada del mes
     hist_mes = h["por_mes"]
     desde_marzo = hist_mes[(hist_mes.index > "2026-03") & (hist_mes.index <= mes)]
     assert hist_mes[mes] == desde_marzo.max() and hist_mes["2026-03"] > hist_mes[mes]
@@ -116,7 +117,11 @@ def main():
         "PubsMes": int(pubs[mes]), "PubsPrev": int(pubs[prev]), "PubsSep": int(pubs["2026-09"]),
         "PropiaFecha": fecha_larga(propia_ult["fecha"]).rsplit(" de ", 1)[0], "Corte": fecha_larga(m.dia["fecha"].max()),
         "PropiaFormato": propia_ult["formato"].lower(), "PropiaFormatoM": propia_ult["formato"],
-        "PropiaInt": fmt_n(propia_ult["interacciones"]), "CamInt": fmt_n(camaras["interacciones"]),
+        "PropiaInt": fmt_n(propia_ult["interacciones"]),
+        "TopTitulo": re.sub(r"[^\w\s.,:;!?¡¿()«»'-]", "", top_mes["titulo"]).strip(), "TopFecha": fecha_larga(top_mes["fecha"]).rsplit(" de ", 1)[0],
+        "TopFormato": top_mes["formato"], "TopRed": {"IG": "Instagram", "FB": "Facebook"}[top_mes["red_medida"]], "TopVis": fmt_n(top_mes["visualizaciones"]),
+        "TopInt": fmt_n(top_mes["interacciones"]), "TopCuenta": top_mes["cuenta"],
+        "TopVeces": f"{top_mes['visualizaciones'] / propia_ult['visualizaciones']:.1f}".replace(".", ","), "CamInt": fmt_n(camaras["interacciones"]),
         "CamPFB": pct(cr_cam["vis_fb"] / camaras["visualizaciones"]), "PropiaVis": fmt_n(propia_ult["visualizaciones"]),
         "PropiaAlc": fmt_n(m.D["contenido_ig"].set_index("id_publicacion").loc[propia_ult["id"], "alcance"]),
         "DiasN": r["n_dias"], "DiasTot": r["n_total"], "DiasPct": pct(r["parte_dias"]), "VisPct": pct(r["parte_vis"]),
@@ -215,7 +220,10 @@ def main():
 
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")
-    for img in ("ficha_ano.png", "ficha_mes.png"):   # capturas de Meta de las publicaciones destacadas
+    for img in ("ficha_ano.png", "ficha_mes.png"):
+        if not (AQUI / img).exists():
+            (BUILD / img).unlink(missing_ok=True)   # sin captura: el bloque sale solo con cifras
+            continue   # capturas de Meta de las publicaciones destacadas
         shutil.copy(AQUI / img, BUILD / img)
     for _ in range(3):
         res = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "informe.tex"], cwd=BUILD,
