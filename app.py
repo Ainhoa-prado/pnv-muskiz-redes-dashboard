@@ -279,7 +279,7 @@ def ritmo():
     with panel():
         rotulo("Visualizaciones por día", NAVY)
         st.plotly_chart(FIG.ritmo_diario(M, r), width="stretch", config=SIN_BARRA)
-        st.caption("Rombo ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones.")
+        st.caption("Punto ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones y dan la cifra de ese día.")
     c1, c2 = st.columns(2)
     with c1:
         with panel():

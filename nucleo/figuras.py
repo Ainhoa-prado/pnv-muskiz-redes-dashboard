@@ -24,6 +24,14 @@ def _limpio(t, n=48, ancho=24):
     return "<br>".join(textwrap.wrap(t, ancho)) or t
 
 
+def _titulo_corto(t, n=40, ancho=20):
+    """Título de una publicación para rotular un gráfico: sin paréntesis, hasta la primera coma y en dos líneas como mucho."""
+    t = re.sub(r"\s*\([^)]*\)", "", _limpio(t, 200, 10**6).replace("<br>", " "))
+    t = t.split(",")[0].strip()
+    t = t if len(t) <= n else t[: n - 1].rstrip() + "…"
+    return "<br>".join(textwrap.wrap(t, ancho)) or t
+
+
 def alcance_mensual(m, red, alto=340, resaltar=None):
     s = m.serie(red, "alcance_mes")
     return grafico_barras(s, IG if red == "IG" else FB, IG_L if red == "IG" else FB_L, alto, resaltar=resaltar or m.ultimo)
@@ -47,22 +55,28 @@ def ritmo_diario(m, r=None, alto=430):
     fig.add_bar(x=f["fecha"], y=f["fb_visualizaciones"], name="Facebook", marker_color=FB,
                 hovertemplate="%{x|%d %b}: %{y:,.0f} en Facebook<extra></extra>")
     pub = muro.drop_duplicates("fecha")
-    fig.add_scatter(x=pub["fecha"], y=[-top * 0.045] * len(pub), mode="markers", name="Publicación en el muro",
-                    marker=dict(symbol="diamond", size=9, color=AMBAR, line=dict(color="white", width=1)),
+    # Días con publicación: marcas pequeñas bajo el eje (los rombos grandes se pisaban entre sí)
+    fig.add_scatter(x=pub["fecha"], y=[-top * 0.05] * len(pub), mode="markers", name="Día con publicación en el muro",
+                    marker=dict(symbol="circle", size=6, color=AMBAR),
                     hovertemplate="%{x|%d %b}: publicación en el muro<extra></extra>")
-    vistos = set()
+    # Los cuatro picos con su publicación: título corto y, debajo, el día y la cifra. Alturas alternas para que no se pisen.
+    picos, vistos = [], set()
     for _, row in f.nlargest(8, "total").iterrows():
-        if len(vistos) >= 4:
+        if len(picos) >= 4:
             break
         cand = muro[muro["fecha"].isin([row["fecha"], row["fecha"] - pd.Timedelta(days=1)])].sort_values("visualizaciones", ascending=False)
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
-            fig.add_annotation(x=row["fecha"], y=row["total"], text=_limpio(cand.iloc[0]["titulo"]), showarrow=True, arrowhead=0,
-                               arrowcolor="#9AA5B5", ax=0, ay=-34, font=dict(size=11, color=NAVY), bgcolor="white", borderpad=2)
+            picos.append((row, cand.iloc[0]["titulo"]))
+    for i, (row, titulo) in enumerate(sorted(picos, key=lambda x: x[0]["fecha"])):
+        dia = f"{row['fecha'].day} {MESES_L[row['fecha'].month - 1][:3].lower()}"
+        fig.add_annotation(x=row["fecha"], y=row["total"], showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor="#9AA5B5",
+                           ax=0, ay=-30 - 44 * (i % 2), font=dict(size=11, color=NAVY), align="center", bgcolor="white", borderpad=2,
+                           text=f"{_titulo_corto(titulo)}<br><b>{fmt_n(row['total'])}</b> el {dia}")
     ms = pd.date_range(f["fecha"].min().replace(day=1), f["fecha"].max(), freq="MS")
     fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[x.month - 1] for x in ms], tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.09, top * 1.42])
+                     range=[-top * 0.1, top * 1.6])
     fig.update_layout(barmode="stack", bargap=0.15, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig

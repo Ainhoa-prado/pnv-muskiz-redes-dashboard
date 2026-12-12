@@ -220,7 +220,7 @@ def main():
     exportar(FIG.alcance_mensual(m, "FB", 235), "alcance_fb", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "interacciones", 235), "inter_ig", MEDIO)
     exportar(FIG.serie_mensual(m, "FB", "interacciones", 235), "inter_fb", MEDIO)
-    exportar(FIG.ritmo_diario(m, r, 330), "ritmo_diario", ANCHO)
+    exportar(FIG.ritmo_diario(m, r, 380), "ritmo_diario", ANCHO)
     exportar(FIG.con_sin_publicacion(m, r, 210), "con_sin", MEDIO)
     exportar(FIG.top20_dias(m, r, 210), "top20", MEDIO)
     exportar(FIG.pubs_mensuales(m, r, 215), "pubs", MEDIO)
@@ -250,7 +250,7 @@ def main():
             titulo = re.sub(r"[^\w\s.,:;!?¡¿()«»'-]", "", p_["titulo"]).strip()
             f.write("\\Needspace{9.5cm}\\vspace{1.2em}\n")
             f.write(f"{{\\sans\\scriptsize\\color{{igreen}}{pos}.ª MÁS VISTA DEL AÑO}}\\\\[-2pt]\n")
-            f.write(f"{{\\medio\\color{{navy}}{tex(titulo)} · {fecha_larga(p_['fecha']).rsplit(' de ', 1)[0]}}}\\par\\vspace{{0.3em}}\n")
+            f.write(f"{{\\medio\\color{{navy}}{tex(titulo)} ({fecha_larga(p_['fecha']).rsplit(' de ', 1)[0]})}}\\par\\vspace{{0.3em}}\n")
             f.write(f"\\noindent\\begin{{minipage}}[t]{{0.64\\linewidth}}\\vspace{{0pt}}\\includegraphics[width=\\linewidth]{{{png.name}}}\\end{{minipage}}\\hfill\n")
             f.write("\\begin{minipage}[t]{0.32\\linewidth}\\vspace{2pt}\n")
             for num, txt in cifras:
