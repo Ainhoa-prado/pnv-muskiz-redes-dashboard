@@ -4,6 +4,7 @@ El dashboard (app.py) las muestra con st.plotly_chart y el informe (informe/gene
 exporta a PDF vectorial con las mismas funciones: mismos datos, colores y criterios.
 """
 import re
+import textwrap
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -16,9 +17,11 @@ from .datos import RED_N, fmt_n, nombre_mes
 TRANSP = dict(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
 
 
-def _limpio(t, n=26):
-    t = re.sub(r"[^\w\s.,;:¿?¡!()%€/-]", "", str(t)).strip()
-    return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+def _limpio(t, n=48, ancho=24):
+    """Título sin emojis ni espacios dobles, recortado a n caracteres y partido en líneas de `ancho` (<br>)."""
+    t = re.sub(r"\s+", " ", re.sub(r"[^\w\s.,;:¿?¡!()%€/-]", "", str(t))).strip()
+    t = t if len(t) <= n else t[: n - 1].rstrip() + "…"
+    return "<br>".join(textwrap.wrap(t, ancho)) or t
 
 
 def alcance_mensual(m, red, alto=340, resaltar=None):
@@ -55,11 +58,11 @@ def ritmo_diario(m, r=None, alto=430):
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
             fig.add_annotation(x=row["fecha"], y=row["total"], text=_limpio(cand.iloc[0]["titulo"]), showarrow=True, arrowhead=0,
-                               arrowcolor="#9AA5B5", ax=0, ay=-26, font=dict(size=11, color=NAVY), bgcolor="white", borderpad=2)
+                               arrowcolor="#9AA5B5", ax=0, ay=-34, font=dict(size=11, color=NAVY), bgcolor="white", borderpad=2)
     ms = pd.date_range(f["fecha"].min().replace(day=1), f["fecha"].max(), freq="MS")
     fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[x.month - 1] for x in ms], tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.09, top * 1.2])
+                     range=[-top * 0.09, top * 1.42])
     fig.update_layout(barmode="stack", bargap=0.15, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig
