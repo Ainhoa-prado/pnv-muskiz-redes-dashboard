@@ -9,6 +9,8 @@
 5. Compila informe.tex con XeLaTeX.
 """
 import re
+
+import pandas as pd
 import shutil
 import subprocess
 import sys
@@ -222,6 +224,31 @@ def main():
     exportar(FIG.sexo(m, 260), "sexo", MEDIO)
     exportar(FIG.fb_netos(m, 215), "fb_netos", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "seguidores_nuevos", 215), "ig_nuevos", MEDIO)
+
+    # ── publicaciones más vistas del año que tienen captura de Meta en informe/capturas/AAAA-MM-DD.png
+    crt = c["cr"].set_index("fecha")
+    with open(BUILD / "destacadas.tex", "w", encoding="utf-8") as f:
+        f.write("% Generado por informe/generar.py. No editar a mano.\n")
+        for pos, (_, p_) in enumerate(top.iterrows(), start=1):
+            png = AQUI / "capturas" / f"{p_['fecha']:%Y-%m-%d}.png"
+            if pos == 1 or not png.exists():      # la primera ya tiene su bloque en informe.tex
+                continue
+            shutil.copy(png, BUILD / png.name)
+            cifras = [(fmt_n(p_["visualizaciones"]), "visualizaciones")]
+            if p_["fecha"] in crt.index:
+                cifras[0] = (cifras[0][0], f"visualizaciones ({fmt_n(crt.loc[p_['fecha'], 'vis_fb'])} FB + {fmt_n(crt.loc[p_['fecha'], 'vis_ig'])} IG)")
+            if pd.notna(p_["espectadores"]):
+                cifras.append((fmt_n(p_["espectadores"]), "espectadores en Facebook"))
+            cifras.append((fmt_n(p_["interacciones"]), "interacciones" + (" entre las dos redes" if p_["fecha"] in crt.index else "")))
+            titulo = re.sub(r"[^\w\s.,:;!?¡¿()«»'-]", "", p_["titulo"]).strip()
+            f.write("\\Needspace{9.5cm}\\vspace{1.2em}\n")
+            f.write(f"{{\\sans\\scriptsize\\color{{igreen}}{pos}.ª MÁS VISTA DEL AÑO}}\\\\[-2pt]\n")
+            f.write(f"{{\\medio\\color{{navy}}{tex(titulo)} · {fecha_larga(p_['fecha']).rsplit(' de ', 1)[0]}}}\\par\\vspace{{0.3em}}\n")
+            f.write(f"\\noindent\\begin{{minipage}}[t]{{0.64\\linewidth}}\\vspace{{0pt}}\\includegraphics[width=\\linewidth]{{{png.name}}}\\end{{minipage}}\\hfill\n")
+            f.write("\\begin{minipage}[t]{0.32\\linewidth}\\vspace{2pt}\n")
+            for num, txt in cifras:
+                f.write(f"\\cifra{{{num}}}{{{tex(txt)}}}\n")
+            f.write("\\end{minipage}\n\n")
 
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")

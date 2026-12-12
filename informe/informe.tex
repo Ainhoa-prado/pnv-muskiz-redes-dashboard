@@ -6,6 +6,7 @@
 \usepackage{fontspec}
 \usepackage[spanish,es-noshorthands,es-nodecimaldot]{babel}
 \usepackage[table]{xcolor}
+\usepackage{needspace}
 \usepackage{graphicx,enumitem,titlesec,fancyhdr,microtype,booktabs,tabularx,array,tikz,tocloft}
 \usepackage[most]{tcolorbox}
 \usepackage[hidelinks,pdftitle={Informe de redes sociales},pdfauthor={Ainhoa Prado}]{hyperref}
@@ -192,7 +193,7 @@ La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \
 
 \newpage
 \subsection{Publicaciones destacadas}
-{\sans\scriptsize\color{igreen}PUBLICACIÓN DESTACADA DEL AÑO}\\[-2pt]
+{\sans\scriptsize\color{igreen}1.ª MÁS VISTA DEL AÑO}\\[-2pt]
 {\medio\color{navy}Nuevas cámaras de seguridad · 21 de julio}\par\vspace{0.3em}
 \noindent\begin{minipage}[t]{0.64\linewidth}\vspace{0pt}\includegraphics[width=\linewidth]{ficha_ano.png}\end{minipage}\hfill
 \begin{minipage}[t]{0.32\linewidth}\vspace{2pt}
@@ -202,7 +203,9 @@ La publicación en el muro bajó de \textbf{\vPubsSep{} piezas en septiembre a \
 {\sans\scriptsize Facebook aportó \vCamPFB{} de sus visualizaciones.}
 \end{minipage}
 
-\vspace{1.2em}
+\input{destacadas.tex}
+
+\Needspace{8cm}\vspace{1.2em}
 {\sans\scriptsize\color{igreen}PUBLICACIÓN DESTACADA DE \MakeUppercase{\vmes}}\\[-2pt]
 {\medio\color{navy}\vTopTitulo{} · \vTopFecha}\par\vspace{0.3em}
 \IfFileExists{ficha_mes.png}{%
