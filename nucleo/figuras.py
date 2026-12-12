@@ -43,8 +43,10 @@ def serie_mensual(m, red, col, alto=380, resaltar=None):
                           resaltar=resaltar or m.ultimo, con_signo=(col == "netos"))
 
 
-def ritmo_semanal(m, r=None, alto=430):
-    """Visualizaciones por semana (lunes a domingo) con los días de publicación y los cuatro picos rotulados.
+def ritmo_semanal(m, r=None, alto=430, clave=False):
+    """Visualizaciones por semana (lunes a domingo) con los días de publicación y los cuatro picos numerados.
+    En pantalla el texto de cada pico sale al pasar el ratón por su número; con clave=True (PDF, que no tiene ratón)
+    se escribe en una lista arriba a la izquierda, donde no hay barras.
     Con 343 barras diarias no se distinguía nada; por semanas se ve cuándo hay picos y qué publicación los explica."""
     r = r or m.ritmo()
     f = m.dia[m.dia["fecha"] <= r["hasta"]].copy()          # sin el día parcial
@@ -72,16 +74,19 @@ def ritmo_semanal(m, r=None, alto=430):
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
             picos.append((lunes, row["total"], cand.iloc[0]["titulo"]))
-    # Cada pico lleva un número sobre su barra y la clave está en un bloque de texto arriba a la izquierda,
-    # donde no hay barras: así los rótulos no se pisan entre sí ni tapan otras semanas.
-    clave = []
+    xs, ys, nums, textos, clave_txt = [], [], [], [], []
     for i, (lunes, total, titulo) in enumerate(sorted(picos), start=1):
         sem = f"{lunes.day} {MESES_L[lunes.month - 1][:3].lower()}"
-        fig.add_annotation(x=lunes + pd.Timedelta(days=3.5), y=total, text=f"<b>{i}</b>", showarrow=False, yshift=11,
-                           font=dict(size=11, color="white"), bgcolor=NAVY, borderpad=3)
-        clave.append(f"<b>{i}</b>  {_titulo_corto(titulo, 46, 999)}: <b>{fmt_n(total)}</b> (semana del {sem})")
-    fig.add_annotation(xref="paper", yref="paper", x=0.005, y=0.99, xanchor="left", yanchor="top", showarrow=False,
-                       text="<br>".join(clave), align="left", font=dict(size=12, color=NAVY), bgcolor="rgba(255,255,255,.9)", borderpad=4)
+        xs.append(lunes + pd.Timedelta(days=3.5))
+        ys.append(total + top * 0.075)
+        nums.append(f"<b>{i}</b>")
+        textos.append(f"<b>{_limpio(titulo, 70, 999)}</b><br>{fmt_n(total)} visualizaciones<br>semana del {sem}")
+        clave_txt.append(f"<b>{i}</b>  {_titulo_corto(titulo, 46, 999)}: <b>{fmt_n(total)}</b> (semana del {sem})")
+    fig.add_scatter(x=xs, y=ys, mode="markers+text", text=nums, textfont=dict(size=11, color="white"), showlegend=False,
+                    marker=dict(symbol="square", size=17, color=NAVY), customdata=textos, hovertemplate="%{customdata}<extra></extra>")
+    if clave:
+        fig.add_annotation(xref="paper", yref="paper", x=0.005, y=0.99, xanchor="left", yanchor="top", showarrow=False,
+                           text="<br>".join(clave_txt), align="left", font=dict(size=12, color=NAVY), bgcolor="rgba(255,255,255,.9)", borderpad=4)
     ms = pd.date_range(w.index.min().replace(day=1), w.index.max(), freq="MS")
     raw = top / 3
     mag = 10 ** math.floor(math.log10(raw))
@@ -89,7 +94,7 @@ def ritmo_semanal(m, r=None, alto=430):
     fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[d.month - 1] for d in ms], tickfont=dict(size=12, color=GREY), fixedrange=True,
                      linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.12, top * 1.62], tickvals=[i * paso for i in range(int(top * 1.05 // paso) + 1)])
+                     range=[-top * 0.12, top * (1.62 if clave else 1.2)], tickvals=[i * paso for i in range(int(top * 1.05 // paso) + 1)])
     fig.update_layout(barmode="stack", bargap=0, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig
