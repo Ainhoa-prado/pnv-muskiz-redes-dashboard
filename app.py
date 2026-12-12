@@ -277,9 +277,9 @@ def ritmo():
     titular_vista(f"Los días con publicación en el muro (o el siguiente) son el <b>{r['parte_dias']:.0%}</b> del año, "
                   f"pero reúnen el <b>{r['parte_vis']:.0%}</b> de las visualizaciones.".replace("%", " %"))
     with panel():
-        rotulo("Visualizaciones por día", NAVY)
-        st.plotly_chart(FIG.ritmo_diario(M, r), width="stretch", config=SIN_BARRA)
-        st.caption("Punto ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación de los cuatro días con más visualizaciones y dan la cifra de ese día.")
+        rotulo("Visualizaciones por semana", NAVY)
+        st.plotly_chart(FIG.ritmo_semanal(M, r), width="stretch", config=SIN_BARRA)
+        st.caption("Cada barra es una semana, de lunes a domingo (la primera y la última están incompletas). Punto ámbar: día en que se publicó en el muro. Los rótulos nombran la publicación más vista de las cuatro semanas con más visualizaciones y dan el total de esa semana.")
     c1, c2 = st.columns(2)
     with c1:
         with panel():

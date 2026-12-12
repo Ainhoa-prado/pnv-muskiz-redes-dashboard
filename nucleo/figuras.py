@@ -24,11 +24,10 @@ def _limpio(t, n=48, ancho=24):
     return "<br>".join(textwrap.wrap(t, ancho)) or t
 
 
-def _titulo_corto(t, n=40, ancho=20):
+def _titulo_corto(t, n=44, ancho=22):
     """Título de una publicación para rotular un gráfico: sin paréntesis, hasta la primera coma y en dos líneas como mucho."""
     t = re.sub(r"\s*\([^)]*\)", "", _limpio(t, 200, 10**6).replace("<br>", " "))
-    t = t.split(",")[0].strip()
-    t = t if len(t) <= n else t[: n - 1].rstrip() + "…"
+    t = textwrap.shorten(t.split(",")[0].strip(), width=n, placeholder="…")   # corta por palabras, no a mitad
     return "<br>".join(textwrap.wrap(t, ancho)) or t
 
 
@@ -43,41 +42,46 @@ def serie_mensual(m, red, col, alto=380, resaltar=None):
                           resaltar=resaltar or m.ultimo, con_signo=(col == "netos"))
 
 
-def ritmo_diario(m, r=None, alto=430):
+def ritmo_semanal(m, r=None, alto=430):
+    """Visualizaciones por semana (lunes a domingo) con los días de publicación y los cuatro picos rotulados.
+    Con 343 barras diarias no se distinguía nada; por semanas se ve cuándo hay picos y qué publicación los explica."""
     r = r or m.ritmo()
-    f = m.dia.copy()
-    f["total"] = f["ig_visualizaciones"] + f["fb_visualizaciones"]
-    top = float(f["total"].max())
-    muro = m.muro
+    f = m.dia[m.dia["fecha"] <= r["hasta"]].copy()          # sin el día parcial
+    f["semana"] = f["fecha"] - pd.to_timedelta(f["fecha"].dt.day_of_week, unit="D")
+    w = f.groupby("semana")[["ig_visualizaciones", "fb_visualizaciones"]].sum()
+    w["total"] = w["ig_visualizaciones"] + w["fb_visualizaciones"]
+    x = w.index + pd.Timedelta(days=3.5)
+    top = float(w["total"].max())
+    muro = m.muro[m.muro["fecha"] <= r["hasta"]]
+    ancho = 6 * 86400000                                      # barra de 6 días: deja un hueco entre semanas
     fig = go.Figure()
-    fig.add_bar(x=f["fecha"], y=f["ig_visualizaciones"], name="Instagram", marker_color=IG,
-                hovertemplate="%{x|%d %b}: %{y:,.0f} en Instagram<extra></extra>")
-    fig.add_bar(x=f["fecha"], y=f["fb_visualizaciones"], name="Facebook", marker_color=FB,
-                hovertemplate="%{x|%d %b}: %{y:,.0f} en Facebook<extra></extra>")
+    fig.add_bar(x=x, y=w["ig_visualizaciones"], name="Instagram", marker_color=IG, width=ancho, marker_line_width=0,
+                hovertemplate="Semana del %{customdata|%d %b}: %{y:,.0f} en Instagram<extra></extra>", customdata=w.index)
+    fig.add_bar(x=x, y=w["fb_visualizaciones"], name="Facebook", marker_color=FB, width=ancho, marker_line_width=0,
+                hovertemplate="Semana del %{customdata|%d %b}: %{y:,.0f} en Facebook<extra></extra>", customdata=w.index)
     pub = muro.drop_duplicates("fecha")
-    # Días con publicación: marcas pequeñas bajo el eje (los rombos grandes se pisaban entre sí)
-    fig.add_scatter(x=pub["fecha"], y=[-top * 0.05] * len(pub), mode="markers", name="Día con publicación en el muro",
-                    marker=dict(symbol="circle", size=6, color=AMBAR),
+    fig.add_scatter(x=pub["fecha"] + pd.Timedelta(hours=12), y=[-top * 0.06] * len(pub), mode="markers",
+                    name="Día con publicación en el muro", marker=dict(symbol="circle", size=6, color=AMBAR),
                     hovertemplate="%{x|%d %b}: publicación en el muro<extra></extra>")
-    # Los cuatro picos con su publicación: título corto y, debajo, el día y la cifra. Alturas alternas para que no se pisen.
     picos, vistos = [], set()
-    for _, row in f.nlargest(8, "total").iterrows():
+    for lunes, row in w.nlargest(8, "total").iterrows():
         if len(picos) >= 4:
             break
-        cand = muro[muro["fecha"].isin([row["fecha"], row["fecha"] - pd.Timedelta(days=1)])].sort_values("visualizaciones", ascending=False)
+        cand = muro[(muro["fecha"] >= lunes) & (muro["fecha"] < lunes + pd.Timedelta(days=7))].sort_values("visualizaciones", ascending=False)
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
-            picos.append((row, cand.iloc[0]["titulo"]))
-    for i, (row, titulo) in enumerate(sorted(picos, key=lambda x: x[0]["fecha"])):
-        dia = f"{row['fecha'].day} {MESES_L[row['fecha'].month - 1][:3].lower()}"
-        fig.add_annotation(x=row["fecha"], y=row["total"], showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor="#9AA5B5",
+            picos.append((lunes, row["total"], cand.iloc[0]["titulo"]))
+    for i, (lunes, total, titulo) in enumerate(sorted(picos)):
+        sem = f"{lunes.day} {MESES_L[lunes.month - 1][:3].lower()}"
+        fig.add_annotation(x=lunes + pd.Timedelta(days=3.5), y=total, showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor="#9AA5B5",
                            ax=0, ay=-30 - 44 * (i % 2), font=dict(size=11, color=NAVY), align="center", bgcolor="white", borderpad=2,
-                           text=f"{_titulo_corto(titulo)}<br><b>{fmt_n(row['total'])}</b> el {dia}")
-    ms = pd.date_range(f["fecha"].min().replace(day=1), f["fecha"].max(), freq="MS")
-    fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[x.month - 1] for x in ms], tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+                           text=f"{_titulo_corto(titulo)}<br><b>{fmt_n(total)}</b> semana del {sem}")
+    ms = pd.date_range(w.index.min().replace(day=1), w.index.max(), freq="MS")
+    fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[d.month - 1] for d in ms], tickfont=dict(size=12, color=GREY), fixedrange=True,
+                     linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.1, top * 1.6])
-    fig.update_layout(barmode="stack", bargap=0.15, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
+                     range=[-top * 0.12, top * 1.5])
+    fig.update_layout(barmode="stack", bargap=0, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig
 

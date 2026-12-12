@@ -220,7 +220,7 @@ def main():
     exportar(FIG.alcance_mensual(m, "FB", 235), "alcance_fb", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "interacciones", 235), "inter_ig", MEDIO)
     exportar(FIG.serie_mensual(m, "FB", "interacciones", 235), "inter_fb", MEDIO)
-    exportar(FIG.ritmo_diario(m, r, 380), "ritmo_diario", ANCHO)
+    exportar(FIG.ritmo_semanal(m, r, 360), "ritmo_semanal", ANCHO)
     exportar(FIG.con_sin_publicacion(m, r, 210), "con_sin", MEDIO)
     exportar(FIG.top20_dias(m, r, 210), "top20", MEDIO)
     exportar(FIG.pubs_mensuales(m, r, 215), "pubs", MEDIO)
