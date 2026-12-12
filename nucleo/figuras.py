@@ -3,6 +3,7 @@
 El dashboard (app.py) las muestra con st.plotly_chart y el informe (informe/generar.py) las
 exporta a PDF vectorial con las mismas funciones: mismos datos, colores y criterios.
 """
+import math
 import re
 import textwrap
 
@@ -71,16 +72,24 @@ def ritmo_semanal(m, r=None, alto=430):
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
             picos.append((lunes, row["total"], cand.iloc[0]["titulo"]))
-    for i, (lunes, total, titulo) in enumerate(sorted(picos)):
+    # Cada pico lleva un número sobre su barra y la clave está en un bloque de texto arriba a la izquierda,
+    # donde no hay barras: así los rótulos no se pisan entre sí ni tapan otras semanas.
+    clave = []
+    for i, (lunes, total, titulo) in enumerate(sorted(picos), start=1):
         sem = f"{lunes.day} {MESES_L[lunes.month - 1][:3].lower()}"
-        fig.add_annotation(x=lunes + pd.Timedelta(days=3.5), y=total, showarrow=True, arrowhead=0, arrowwidth=1, arrowcolor="#9AA5B5",
-                           ax=0, ay=-30 - 44 * (i % 2), font=dict(size=11, color=NAVY), align="center", bgcolor="white", borderpad=2,
-                           text=f"{_titulo_corto(titulo)}<br><b>{fmt_n(total)}</b> semana del {sem}")
+        fig.add_annotation(x=lunes + pd.Timedelta(days=3.5), y=total, text=f"<b>{i}</b>", showarrow=False, yshift=11,
+                           font=dict(size=11, color="white"), bgcolor=NAVY, borderpad=3)
+        clave.append(f"<b>{i}</b>  {_titulo_corto(titulo, 46, 999)}: <b>{fmt_n(total)}</b> (semana del {sem})")
+    fig.add_annotation(xref="paper", yref="paper", x=0.005, y=0.99, xanchor="left", yanchor="top", showarrow=False,
+                       text="<br>".join(clave), align="left", font=dict(size=12, color=NAVY), bgcolor="rgba(255,255,255,.9)", borderpad=4)
     ms = pd.date_range(w.index.min().replace(day=1), w.index.max(), freq="MS")
+    raw = top / 3
+    mag = 10 ** math.floor(math.log10(raw))
+    paso = min((1, 2, 5, 10), key=lambda k: abs(k * mag - raw)) * mag      # marcas del eje solo hasta donde hay datos
     fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[d.month - 1] for d in ms], tickfont=dict(size=12, color=GREY), fixedrange=True,
                      linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.12, top * 1.5])
+                     range=[-top * 0.12, top * 1.62], tickvals=[i * paso for i in range(int(top * 1.05 // paso) + 1)])
     fig.update_layout(barmode="stack", bargap=0, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig
