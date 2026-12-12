@@ -1,0 +1,40 @@
+name: Mantener despierta la app
+
+# Visita el dashboard cada 6 horas para que Streamlit Community Cloud
+# no lo ponga a dormir. Si ya está dormido, pulsa el botón de despertar.
+on:
+  schedule:
+    - cron: "17 */6 * * *"
+  workflow_dispatch:
+
+jobs:
+  despertar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Instalar navegador
+        run: |
+          pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Visitar la app
+        env:
+          APP_URL: https://panel-redes-ainhoa-prado.streamlit.app/
+        run: |
+          python - <<'PY'
+          import os
+          from playwright.sync_api import sync_playwright
+
+          url = os.environ["APP_URL"]
+          with sync_playwright() as p:
+              page = p.chromium.launch().new_page()
+              page.goto(url, wait_until="domcontentloaded", timeout=60000)
+              page.wait_for_timeout(10000)
+              boton = page.get_by_role("button", name="Yes, get this app back up!")
+              if boton.count():
+                  print("La app estaba dormida: pulsando el botón para despertarla")
+                  boton.first.click()
+                  page.wait_for_timeout(90000)
+              else:
+                  print("La app estaba despierta")
+              print("Título:", page.title())
+          PY
