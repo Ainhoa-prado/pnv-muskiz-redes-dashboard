@@ -63,6 +63,13 @@ def exportar(fig, nombre, ancho, alto=None, izq=None):
     fig.update_layout(margin_l=izq if izq is not None else (52 if eje_y else 12), margin_b=36, margin_r=14)
     fig.update_xaxes(automargin=False)
     fig.update_yaxes(automargin=False)
+    # En el PDF las barras son más estrechas que en pantalla y Plotly encoge cada etiqueta según la barra
+    # (unas salían grandes y otras diminutas). Se fija un tamaño único para todas las etiquetas.
+    if any(getattr(t, "text", None) is not None and t.type == "bar" for t in fig.data):
+        n_barras = max(len(t.x if t.orientation != "h" else t.y) for t in fig.data if t.type == "bar" and t.text is not None)
+        tam = 14 if n_barras <= 3 else 11      # pocas barras: etiqueta grande; doce meses: la mayor que cabe
+        fig.update_traces(textfont_size=tam, constraintext="none", selector=dict(type="bar"))
+        fig.update_layout(uniformtext=dict(mode="show", minsize=tam))
     if fig.layout.title and fig.layout.title.text:      # el título va en el texto del informe
         fig.update_layout(title_text="", margin_t=10)
     if fig.layout.showlegend is not False and any(t.showlegend is not False and t.name for t in fig.data):
@@ -187,7 +194,7 @@ def main():
             sep = "\\addlinespace[3pt]" if red != red_ant and red_ant else ""
             red_ant = red
             celda = f"\\textcolor{{{'igreen' if red == 'Instagram' else 'fblue' if red == 'Facebook' else 'grey'}}}{{{red}}}"
-            fmt = (lambda y: f"{y:+.0f}" if nom == "Seguidores netos" else fmt_n(y))
+            fmt = (lambda y: (("0" if y == 0 else f"{y:+.0f}")) if nom == "Seguidores netos" else fmt_n(y))
             f.write(f"{sep}{celda} & {nom} & \\textbf{{{fmt(x)}}} & {fmt(p_)} & {var} & {fmt(med)} \\\\\n")
         f.write("}\n")
         # tabla de las 5 más vistas
@@ -252,11 +259,12 @@ def main():
 
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")
-    for img in ("ficha_ano.png", "ficha_mes.png"):
-        if not (AQUI / img).exists():
-            (BUILD / img).unlink(missing_ok=True)   # sin captura: el bloque sale solo con cifras
-            continue   # capturas de Meta de las publicaciones destacadas
-        shutil.copy(AQUI / img, BUILD / img)
+    shutil.copy(AQUI / "ficha_ano.png", BUILD / "ficha_ano.png")        # captura de la publicación más vista del año
+    cap_mes = AQUI / "capturas" / f"{top_mes['fecha']:%Y-%m-%d}.png"    # captura de la destacada del mes, si existe
+    if cap_mes.exists():
+        shutil.copy(cap_mes, BUILD / "ficha_mes.png")
+    else:
+        (BUILD / "ficha_mes.png").unlink(missing_ok=True)
     for _ in range(3):
         res = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "informe.tex"], cwd=BUILD,
                              capture_output=True, text=True)
