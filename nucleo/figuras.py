@@ -3,7 +3,9 @@
 El dashboard (app.py) las muestra con st.plotly_chart y el informe (informe/generar.py) las
 exporta a PDF vectorial con las mismas funciones: mismos datos, colores y criterios.
 """
+import math
 import re
+import textwrap
 
 import pandas as pd
 import plotly.graph_objects as go
@@ -16,9 +18,18 @@ from .datos import RED_N, fmt_n, nombre_mes
 TRANSP = dict(plot_bgcolor="rgba(0,0,0,0)", paper_bgcolor="rgba(0,0,0,0)")
 
 
-def _limpio(t, n=26):
-    t = re.sub(r"[^\w\s.,;:¿?¡!()%€/-]", "", str(t)).strip()
-    return t if len(t) <= n else t[: n - 1].rstrip() + "…"
+def _limpio(t, n=48, ancho=24):
+    """Título sin emojis ni espacios dobles, recortado a n caracteres y partido en líneas de `ancho` (<br>)."""
+    t = re.sub(r"\s+", " ", re.sub(r"[^\w\s.,;:¿?¡!()%€/-]", "", str(t))).strip()
+    t = t if len(t) <= n else t[: n - 1].rstrip() + "…"
+    return "<br>".join(textwrap.wrap(t, ancho)) or t
+
+
+def _titulo_corto(t, n=44, ancho=22):
+    """Título de una publicación para rotular un gráfico: sin paréntesis, hasta la primera coma y en dos líneas como mucho."""
+    t = re.sub(r"\s*\([^)]*\)", "", _limpio(t, 200, 10**6).replace("<br>", " "))
+    t = textwrap.shorten(t.split(",")[0].strip(), width=n, placeholder="…")   # corta por palabras, no a mitad
+    return "<br>".join(textwrap.wrap(t, ancho)) or t
 
 
 def alcance_mensual(m, red, alto=340, resaltar=None):
@@ -32,35 +43,54 @@ def serie_mensual(m, red, col, alto=380, resaltar=None):
                           resaltar=resaltar or m.ultimo, con_signo=(col == "netos"))
 
 
-def ritmo_diario(m, r=None, alto=430):
+def ritmo_semanal(m, r=None, alto=430):
+    """Visualizaciones por semana (lunes a domingo) con los días de publicación y los cuatro picos rotulados.
+    Con 343 barras diarias no se distinguía nada; por semanas se ve cuándo hay picos y qué publicación los explica."""
     r = r or m.ritmo()
-    f = m.dia.copy()
-    f["total"] = f["ig_visualizaciones"] + f["fb_visualizaciones"]
-    top = float(f["total"].max())
-    muro = m.muro
+    f = m.dia[m.dia["fecha"] <= r["hasta"]].copy()          # sin el día parcial
+    f["semana"] = f["fecha"] - pd.to_timedelta(f["fecha"].dt.day_of_week, unit="D")
+    w = f.groupby("semana")[["ig_visualizaciones", "fb_visualizaciones"]].sum()
+    w["total"] = w["ig_visualizaciones"] + w["fb_visualizaciones"]
+    x = w.index + pd.Timedelta(days=3.5)
+    top = float(w["total"].max())
+    muro = m.muro[m.muro["fecha"] <= r["hasta"]]
+    ancho = 6 * 86400000                                      # barra de 6 días: deja un hueco entre semanas
     fig = go.Figure()
-    fig.add_bar(x=f["fecha"], y=f["ig_visualizaciones"], name="Instagram", marker_color=IG,
-                hovertemplate="%{x|%d %b}: %{y:,.0f} en Instagram<extra></extra>")
-    fig.add_bar(x=f["fecha"], y=f["fb_visualizaciones"], name="Facebook", marker_color=FB,
-                hovertemplate="%{x|%d %b}: %{y:,.0f} en Facebook<extra></extra>")
+    fig.add_bar(x=x, y=w["ig_visualizaciones"], name="Instagram", marker_color=IG, width=ancho, marker_line_width=0,
+                hovertemplate="Semana del %{customdata|%d %b}: %{y:,.0f} en Instagram<extra></extra>", customdata=w.index)
+    fig.add_bar(x=x, y=w["fb_visualizaciones"], name="Facebook", marker_color=FB, width=ancho, marker_line_width=0,
+                hovertemplate="Semana del %{customdata|%d %b}: %{y:,.0f} en Facebook<extra></extra>", customdata=w.index)
     pub = muro.drop_duplicates("fecha")
-    fig.add_scatter(x=pub["fecha"], y=[-top * 0.045] * len(pub), mode="markers", name="Publicación en el muro",
-                    marker=dict(symbol="diamond", size=9, color=AMBAR, line=dict(color="white", width=1)),
+    fig.add_scatter(x=pub["fecha"] + pd.Timedelta(hours=12), y=[-top * 0.06] * len(pub), mode="markers",
+                    name="Día con publicación en el muro", marker=dict(symbol="circle", size=6, color=AMBAR),
                     hovertemplate="%{x|%d %b}: publicación en el muro<extra></extra>")
-    vistos = set()
-    for _, row in f.nlargest(8, "total").iterrows():
-        if len(vistos) >= 4:
+    picos, vistos = [], set()
+    for lunes, row in w.nlargest(8, "total").iterrows():
+        if len(picos) >= 4:
             break
-        cand = muro[muro["fecha"].isin([row["fecha"], row["fecha"] - pd.Timedelta(days=1)])].sort_values("visualizaciones", ascending=False)
+        cand = muro[(muro["fecha"] >= lunes) & (muro["fecha"] < lunes + pd.Timedelta(days=7))].sort_values("visualizaciones", ascending=False)
         if len(cand) and cand.iloc[0]["titulo"] not in vistos:
             vistos.add(cand.iloc[0]["titulo"])
-            fig.add_annotation(x=row["fecha"], y=row["total"], text=_limpio(cand.iloc[0]["titulo"]), showarrow=True, arrowhead=0,
-                               arrowcolor="#9AA5B5", ax=0, ay=-26, font=dict(size=11, color=NAVY), bgcolor="white", borderpad=2)
-    ms = pd.date_range(f["fecha"].min().replace(day=1), f["fecha"].max(), freq="MS")
-    fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[x.month - 1] for x in ms], tickfont=dict(size=12, color=GREY), fixedrange=True, linecolor="#CBD2DA")
+            picos.append((lunes, row["total"], cand.iloc[0]["titulo"]))
+    # Cada pico lleva un número sobre su barra y la clave está en un bloque de texto arriba a la izquierda,
+    # donde no hay barras: así los rótulos no se pisan entre sí ni tapan otras semanas.
+    clave = []
+    for i, (lunes, total, titulo) in enumerate(sorted(picos), start=1):
+        sem = f"{lunes.day} {MESES_L[lunes.month - 1][:3].lower()}"
+        fig.add_annotation(x=lunes + pd.Timedelta(days=3.5), y=total, text=f"<b>{i}</b>", showarrow=False, yshift=11,
+                           font=dict(size=11, color="white"), bgcolor=NAVY, borderpad=3)
+        clave.append(f"<b>{i}</b>  {_titulo_corto(titulo, 46, 999)}: <b>{fmt_n(total)}</b> (semana del {sem})")
+    fig.add_annotation(xref="paper", yref="paper", x=0.005, y=0.99, xanchor="left", yanchor="top", showarrow=False,
+                       text="<br>".join(clave), align="left", font=dict(size=12, color=NAVY), bgcolor="rgba(255,255,255,.9)", borderpad=4)
+    ms = pd.date_range(w.index.min().replace(day=1), w.index.max(), freq="MS")
+    raw = top / 3
+    mag = 10 ** math.floor(math.log10(raw))
+    paso = min((1, 2, 5, 10), key=lambda k: abs(k * mag - raw)) * mag      # marcas del eje solo hasta donde hay datos
+    fig.update_xaxes(tickvals=ms, ticktext=[MESES_L[d.month - 1] for d in ms], tickfont=dict(size=12, color=GREY), fixedrange=True,
+                     linecolor="#CBD2DA")
     fig.update_yaxes(gridcolor="#E7EBF0", tickformat=",.0f", tickfont=dict(size=11, color="#8A94A3"), fixedrange=True, zeroline=False,
-                     range=[-top * 0.09, top * 1.2])
-    fig.update_layout(barmode="stack", bargap=0.15, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
+                     range=[-top * 0.12, top * 1.62], tickvals=[i * paso for i in range(int(top * 1.05 // paso) + 1)])
+    fig.update_layout(barmode="stack", bargap=0, height=alto, margin=dict(l=4, r=8, t=40, b=0), separators=",.",
                       font=dict(color=GREY), legend=dict(orientation="h", y=1.1, x=0, font=dict(size=12)), **TRANSP)
     return fig
 

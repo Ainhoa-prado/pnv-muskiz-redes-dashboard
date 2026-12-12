@@ -9,6 +9,8 @@
 5. Compila informe.tex con XeLaTeX.
 """
 import re
+
+import pandas as pd
 import shutil
 import subprocess
 import sys
@@ -61,6 +63,13 @@ def exportar(fig, nombre, ancho, alto=None, izq=None):
     fig.update_layout(margin_l=izq if izq is not None else (52 if eje_y else 12), margin_b=36, margin_r=14)
     fig.update_xaxes(automargin=False)
     fig.update_yaxes(automargin=False)
+    # En el PDF las barras son más estrechas que en pantalla y Plotly encoge cada etiqueta según la barra
+    # (unas salían grandes y otras diminutas). Se fija un tamaño único para todas las etiquetas.
+    if any(getattr(t, "text", None) is not None and t.type == "bar" for t in fig.data):
+        n_barras = max(len(t.x if t.orientation != "h" else t.y) for t in fig.data if t.type == "bar" and t.text is not None)
+        tam = 14 if n_barras <= 3 else 11      # pocas barras: etiqueta grande; doce meses: la mayor que cabe
+        fig.update_traces(textfont_size=tam, constraintext="none", selector=dict(type="bar"))
+        fig.update_layout(uniformtext=dict(mode="show", minsize=tam))
     if fig.layout.title and fig.layout.title.text:      # el título va en el texto del informe
         fig.update_layout(title_text="", margin_t=10)
     if fig.layout.showlegend is not False and any(t.showlegend is not False and t.name for t in fig.data):
@@ -185,7 +194,7 @@ def main():
             sep = "\\addlinespace[3pt]" if red != red_ant and red_ant else ""
             red_ant = red
             celda = f"\\textcolor{{{'igreen' if red == 'Instagram' else 'fblue' if red == 'Facebook' else 'grey'}}}{{{red}}}"
-            fmt = (lambda y: f"{y:+.0f}" if nom == "Seguidores netos" else fmt_n(y))
+            fmt = (lambda y: (("0" if y == 0 else f"{y:+.0f}")) if nom == "Seguidores netos" else fmt_n(y))
             f.write(f"{sep}{celda} & {nom} & \\textbf{{{fmt(x)}}} & {fmt(p_)} & {var} & {fmt(med)} \\\\\n")
         f.write("}\n")
         # tabla de las 5 más vistas
@@ -211,7 +220,7 @@ def main():
     exportar(FIG.alcance_mensual(m, "FB", 235), "alcance_fb", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "interacciones", 235), "inter_ig", MEDIO)
     exportar(FIG.serie_mensual(m, "FB", "interacciones", 235), "inter_fb", MEDIO)
-    exportar(FIG.ritmo_diario(m, r, 330), "ritmo_diario", ANCHO)
+    exportar(FIG.ritmo_semanal(m, r, 360), "ritmo_semanal", ANCHO)
     exportar(FIG.con_sin_publicacion(m, r, 210), "con_sin", MEDIO)
     exportar(FIG.top20_dias(m, r, 210), "top20", MEDIO)
     exportar(FIG.pubs_mensuales(m, r, 215), "pubs", MEDIO)
@@ -223,13 +232,39 @@ def main():
     exportar(FIG.fb_netos(m, 215), "fb_netos", MEDIO)
     exportar(FIG.serie_mensual(m, "IG", "seguidores_nuevos", 215), "ig_nuevos", MEDIO)
 
+    # ── publicaciones más vistas del año que tienen captura de Meta en informe/capturas/AAAA-MM-DD.png
+    crt = c["cr"].set_index("fecha")
+    with open(BUILD / "destacadas.tex", "w", encoding="utf-8") as f:
+        f.write("% Generado por informe/generar.py. No editar a mano.\n")
+        for pos, (_, p_) in enumerate(top.iterrows(), start=1):
+            png = AQUI / "capturas" / f"{p_['fecha']:%Y-%m-%d}.png"
+            if pos == 1 or not png.exists():      # la primera ya tiene su bloque en informe.tex
+                continue
+            shutil.copy(png, BUILD / png.name)
+            cifras = [(fmt_n(p_["visualizaciones"]), "visualizaciones")]
+            if p_["fecha"] in crt.index:
+                cifras[0] = (cifras[0][0], f"visualizaciones ({fmt_n(crt.loc[p_['fecha'], 'vis_fb'])} FB + {fmt_n(crt.loc[p_['fecha'], 'vis_ig'])} IG)")
+            if pd.notna(p_["espectadores"]):
+                cifras.append((fmt_n(p_["espectadores"]), "espectadores en Facebook"))
+            cifras.append((fmt_n(p_["interacciones"]), "interacciones" + (" entre las dos redes" if p_["fecha"] in crt.index else "")))
+            titulo = re.sub(r"[^\w\s.,:;!?¡¿()«»'-]", "", p_["titulo"]).strip()
+            f.write("\\Needspace{9.5cm}\\vspace{1.2em}\n")
+            f.write(f"{{\\sans\\scriptsize\\color{{igreen}}{pos}.ª MÁS VISTA DEL AÑO}}\\\\[-2pt]\n")
+            f.write(f"{{\\medio\\color{{navy}}{tex(titulo)} ({fecha_larga(p_['fecha']).rsplit(' de ', 1)[0]})}}\\par\\vspace{{0.3em}}\n")
+            f.write(f"\\noindent\\begin{{minipage}}[t]{{0.64\\linewidth}}\\vspace{{0pt}}\\includegraphics[width=\\linewidth]{{{png.name}}}\\end{{minipage}}\\hfill\n")
+            f.write("\\begin{minipage}[t]{0.32\\linewidth}\\vspace{2pt}\n")
+            for num, txt in cifras:
+                f.write(f"\\cifra{{{num}}}{{{tex(txt)}}}\n")
+            f.write("\\end{minipage}\n\n")
+
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")
-    for img in ("ficha_ano.png", "ficha_mes.png"):
-        if not (AQUI / img).exists():
-            (BUILD / img).unlink(missing_ok=True)   # sin captura: el bloque sale solo con cifras
-            continue   # capturas de Meta de las publicaciones destacadas
-        shutil.copy(AQUI / img, BUILD / img)
+    shutil.copy(AQUI / "ficha_ano.png", BUILD / "ficha_ano.png")        # captura de la publicación más vista del año
+    cap_mes = AQUI / "capturas" / f"{top_mes['fecha']:%Y-%m-%d}.png"    # captura de la destacada del mes, si existe
+    if cap_mes.exists():
+        shutil.copy(cap_mes, BUILD / "ficha_mes.png")
+    else:
+        (BUILD / "ficha_mes.png").unlink(missing_ok=True)
     for _ in range(3):
         res = subprocess.run(["xelatex", "-interaction=nonstopmode", "-halt-on-error", "informe.tex"], cwd=BUILD,
                              capture_output=True, text=True)
