@@ -1,14 +1,14 @@
 # Dashboard de redes · EAJ-PNV Muskiz
 
-Aplicación Streamlit con las 7 páginas del dashboard (Resumen, Evolución, Actividad, Instagram, Facebook, Contenido, Audiencia).
-Lee los CSV de `data/`. Para actualizar cada mes: sustituye los CSV (mismas columnas) y haz commit; Streamlit Cloud se redespliega solo.
+Aplicación Streamlit con 6 vistas (Inicio, Estado del mes, Tendencia, Ritmo, Contenido, Audiencia).
+Lee la fuente única de `fuente_unica/csv/` (la carpeta `data/` es la copia del informe previo que usa `fuente_unica/construir.py`). Para actualizar cada mes: regenera la fuente única y haz commit; Streamlit Cloud se redespliega solo.
 
 ## Probar en local
     pip install -r requirements.txt
     streamlit run app.py
 
 ## Publicar gratis (Streamlit Community Cloud)
-1. Crea un repositorio en GitHub (puede ser privado) y sube estos ficheros: `app.py`, `requirements.txt` y la carpeta `data/`.
+1. Crea un repositorio en GitHub (puede ser privado) y sube el repositorio completo (`app.py`, `requirements.txt`, `nucleo/`, `estilo/`, `fuente_unica/` y `.streamlit/`).
 2. Entra en https://share.streamlit.io con tu cuenta de GitHub > Create app > elige el repositorio, la rama y `app.py` > Deploy.
 3. Comparte el enlace que te da. Para que solo entren personas concretas, Settings > Sharing de la app.
 
