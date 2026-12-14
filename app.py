@@ -193,7 +193,7 @@ def estado_mes():
         sf = D["seguidores_fb"].set_index("mes")
         y.metric("Facebook · altas / bajas", f"{sf.loc[mes, 'fb_altas']} / {sf.loc[mes, 'fb_bajas']}", f"netos {sf.loc[mes, 'fb_netos']:+d}", delta_color="off", delta_arrow="off", border=True)
         por_sem = pubs.get(mes, 0) / (pd.Period(mes).days_in_month / 7)
-        z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)), f"{por_sem:.1f} por semana · meta propuesta: 3".replace(".", ","),
+        z.metric("Publicaciones en el muro", int(pubs.get(mes, 0)), f"{por_sem:.1f} por semana · meta propuesta: 1 propia y más historias".replace(".", ","),
                  delta_color="off", delta_arrow="off", border=True)
     st.subheader("Visualizaciones, visitas y clics")
     with st.container():
