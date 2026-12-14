@@ -11,7 +11,8 @@
 \usepackage[most]{tcolorbox}
 \usepackage[hidelinks,pdftitle={Informe de redes sociales},pdfauthor={Ainhoa Prado}]{hyperref}
 
-\setmainfont{Liberation Serif}
+\setmainfont{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Regular,BoldFont=Inter-SemiBold,
+  ItalicFont=Inter-Italic,BoldItalicFont=Inter-SemiBoldItalic]
 \newfontfamily\sans{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Regular,BoldFont=Inter-SemiBold,
   ItalicFont=Inter-Italic,BoldItalicFont=Inter-SemiBoldItalic]
 \newfontfamily\light{Inter}[Path=/usr/share/fonts/opentype/inter/,UprightFont=Inter-Light]
@@ -120,7 +121,7 @@
 \subsection*{Decisiones que plantea este informe}
 \vspace{0.2em}{\color{rule}\hrule height 0.5pt}\vspace{0.5em}
 \begin{enumerate}[leftmargin=1.6em,label={\color{amber}\medio\arabic*}]
-\item Fijar una cadencia mínima de publicaciones propias en el muro y quién aporta el contenido (en \vmes{}: \vPubIGsem{} por semana en Instagram frente a la meta propuesta de 3).
+\item Fijar una cadencia mínima de publicaciones propias en el muro y quién aporta el contenido (en \vmes{}: \vPubIGsemPropias{} propias por semana en Instagram, \vPubIGsem{} si se cuentan las colaboraciones, frente a la meta propuesta de 3).
 \item Decidir si Facebook sigue siendo un canal activo.
 \item Dar prioridad en el calendario a resultados de gestión y a contenidos con la candidata.
 \end{enumerate}
@@ -255,9 +256,8 @@ A \vCorte, Instagram tiene \vSegIG{} seguidores y Facebook \vSegFB. Tres rasgos 
 \subsection{Crecimiento}
 Facebook ganó \vFBaltas{} seguidores y perdió \vFBbajas{} entre enero y \vmes: \vFBnetos{} netos, \vFBnetosMayo{} de ellos en mayo. Instagram no da bajas; comparando totales, pasó de \vSegIGini{} seguidores a finales de 2025 (informe de diciembre de 2025) a \vSegIG{} hoy (\vSegIGdif).
 \dosfig{Seguidores netos de Facebook por mes}{fb_netos}{Seguidores nuevos de Instagram por mes}{ig_nuevos}
-\begin{nota}Con totales, Facebook pasa de \vSegFBini{} (diciembre de 2025) a \vSegFB{} (\vSegFBdif), algo menos que las \vFBnetos{} altas netas que suma Meta mes a mes. Meta no explica la diferencia; puede deberse a cuentas desactivadas o eliminadas.\end{nota}
+\begin{nota}Con totales, Facebook pasa de \vSegFBini{} (diciembre de 2025) a \vSegFB{} (\vSegFBdif), algo menos que las \vFBnetos{} altas netas que suma Meta mes a mes. Meta no explica la diferencia; puede deberse a cuentas desactivadas o eliminadas.\par\vspace{0.3em}
+Fuente: Meta Business Suite (solo lectura). Resúmenes mensuales hasta el 30 de noviembre; actividad diaria y contenido hasta el \vCorte; audiencia a \vCorte. Dashboard: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{panel-redes-ainhoa-prado.streamlit.app}.\end{nota}
 
-\vfill
-{\sans\scriptsize\color{grey} Fuente: Meta Business Suite (solo lectura). Resúmenes mensuales hasta el 30 de noviembre; actividad diaria y contenido hasta el \vCorte; audiencia a \vCorte. Dashboard: \href{https://panel-redes-ainhoa-prado.streamlit.app/}{panel-redes-ainhoa-prado.streamlit.app}.}
 
 \end{document}

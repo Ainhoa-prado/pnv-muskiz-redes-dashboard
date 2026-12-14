@@ -53,7 +53,7 @@ def test_seguidores_fb_altas_bajas(m):
 
 def test_cifras_clave(m):
     r = m.ritmo()
-    assert r["n_dias"] == 73 and r["top20_con"] == 18 and round(r["rho"], 2) == 0.80
+    assert r["n_dias"] == 74 and r["top20_con"] == 18 and round(r["rho"], 2) == 0.78
     c = m.cruzadas()
     assert (c["vis_fb"], c["vis_ig"], c["int_fb"], c["int_ig"]) == (79633, 64021, 627, 1543)
     _, ok = m.formatos("visualizaciones")

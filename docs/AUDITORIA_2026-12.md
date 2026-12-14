@@ -24,7 +24,7 @@ Los datos de partida son correctos y coherentes. El dashboard tenía **un error 
 
 1. **Seguidores de Facebook: 904 → 931 (+27) frente a +36 de altas netas.** BIOK daba 904 a 31-12-2025; Meta da 931 hoy, pero la suma mensual de altas − bajas es +36. Faltan 9 seguidores que Meta no explica (probablemente cuentas desactivadas o eliminadas, que no cuentan como «bajas»). *Metodología:* mostrar las dos cifras y no presentar +36 como el crecimiento del total. Corregido en dashboard y PDF.
 2. **Columna mal nombrada:** `diario.fb_seguidores_netos` contiene altas brutas, no netos (en enero suma 4 = altas; los netos son 3). No la usa ningún cálculo. *Recomendación:* renombrarla a `fb_seguidores_altas` en el próximo `construir.py`.
-3. **Publicación compartida del 14/03 (verificar en Meta).** Su copia en Instagram se ha emparejado, por tener las mismas 2.853 visualizaciones, con la publicación de Instagram del **12/02** («Muskiz ya tiene Presupuestos para 2026»). Si la fecha real de la compartida es el 12/02, febrero tendría 6 publicaciones en el muro y marzo 15 (hoy 5 y 16). El resto de conclusiones no cambia.
+3. **Publicación compartida «Presupuestos 2026» (resuelto el 14-12-2026: es del 12/02).** Antes figuraba con fecha 14/03. Su copia en Instagram se ha emparejado, por tener las mismas 2.853 visualizaciones, con la publicación de Instagram del **12/02** («Muskiz ya tiene Presupuestos para 2026»). Si la fecha real de la compartida es el 12/02, febrero tendría 6 publicaciones en el muro y marzo 15 (hoy 5 y 16). El resto de conclusiones no cambia.
 4. **Interacciones de Instagram por publicación:** la exportación (me gusta + comentarios + compartidos + guardados + respuestas) da un 3 % menos que la ficha de Meta (1.495 frente a 1.543 en las 17 compartidas; Meta suma también otras acciones). Afecta por igual a todas las publicaciones de Instagram; no cambia ninguna conclusión.
 5. **Día parcial:** el 10-12-2026 está incompleto. Ahora se excluye de los cálculos diarios (antes contaba como día «sin publicación»).
 6. **Una historia del 31-12-2025** entraba en el contenido «de 2026». Ahora se filtra.
@@ -88,7 +88,7 @@ Los gráficos del PDF anterior no salían del dashboard (líneas mensuales, «¿
 
 ## 7. Pendiente (no se ha podido cerrar sin acceso a Meta)
 
-1. Confirmar la fecha de la publicación compartida «Presupuestos 2026» (12/02 o 14/03).
+1. ~~Confirmar la fecha de la publicación compartida «Presupuestos 2026»~~. Resuelto el 14-12-2026: es del 12/02 (lo confirma la exportación de Instagram y la autora). Corregida en `contenido_fb.csv` y `cruzadas.csv`; febrero pasa a 6 publicaciones en el muro y marzo a 15, y el ritmo queda en 74 días con publicación (69 % de las visualizaciones, correlación 0,78).
 2. Comprobar en Meta si los 9 seguidores de Facebook que faltan son cuentas desactivadas.
 3. Renombrar `fb_seguidores_netos` en `construir.py` cuando se regeneren los datos.
 4. Borrar las copias antiguas de la carpeta del proyecto (`streamlit/`, `informe/looker/`), que ya no reflejan el dashboard publicado.

@@ -179,11 +179,6 @@ def sexo(m, alto=330):
 
 
 def fb_netos(m, alto=330):
-    sf = m.D["seguidores_fb"]
-    net = sf["fb_netos"].astype(float)
-    fig = barras([nombre_mes(x) for x in sf["mes"]], net.abs().values, [UP if v >= 0 else DOWN for v in net],
-                 [("0" if v == 0 else f"{v:+.0f}") for v in net], "", alto, orient="v")
-    fig.update_traces(y=net.values)
-    fig.update_yaxes(range=[min(net.min() * 3.5, -3.5), net.max() * 1.35], visible=False)
-    fig.update_layout(margin=dict(l=10, r=10, t=10, b=10))
-    return fig
+    """Seguidores netos de Facebook por mes, con el mismo estilo que el resto de series mensuales
+    (color de Facebook, eje, línea del mes típico y último mes resaltado; los meses negativos en rojo)."""
+    return serie_mensual(m, "FB", "netos", alto)

@@ -165,14 +165,14 @@ def main():
         "IGnuevosMes": fmt_n(m.serie("IG", "seguidores_nuevos")[mes]),
         "MuskizIG": dec(au["muskiz"]["IG"]), "MuskizFB": dec(au["muskiz"]["FB"]),
         "TopFB": au["top1"]["FB"]["categoria"], "TopFBv": dec(au["top1"]["FB"]["valor"]),
-        "IGmasCuarenta": pct(au["edad"]["IG"].loc[["45-54", "55-64", "65+"]].sum() / 100),
-        "FBmasCincuenta": pct(au["edad"]["FB"].loc[["55-64", "65+"]].sum() / 100),
+        "IGmasCuarenta": pct(au["edad"]["IG"].loc[["45-54", "55-64", "65+"]].sum() / 100, 1),
+        "FBmasCincuenta": pct(au["edad"]["FB"].loc[["55-64", "65+"]].sum() / 100, 1),
         "HomIG": dec(au["hombres"]["IG"]), "HomFB": dec(au["hombres"]["FB"]),
         "PubIGpubs": pub["IG"]["publicaciones"], "PubFBpubs": pub["FB"]["publicaciones"],
         "PubIGalc": fmt_n(pub["IG"]["alcance_medio"]) if pub["IG"]["alcance_medio"] is not None else "—",
         "PubIGcon": pub["IG"]["con_alcance"],
         "PubIGeng": pct(pub["IG"]["engagement"], 1) if pub["IG"]["engagement"] is not None else "—",
-        "PubIGsem": dec(pub["IG"]["por_semana"]), "PubFBsem": dec(pub["FB"]["por_semana"]),
+        "PubIGsem": dec(pub["IG"]["por_semana"]), "PubIGsemPropias": dec(pub["IG"]["propias_por_semana"]), "PubFBsem": dec(pub["FB"]["por_semana"]),
     }
     with open(BUILD / "cifras.tex", "w", encoding="utf-8") as f:
         f.write("% Generado por informe/generar.py. No editar a mano.\n")
@@ -227,18 +227,25 @@ def main():
     exportar(FIG.serie_mensual(m, "IG", "interacciones", 215), "pubs_inter", MEDIO)
     exportar(FIG.formatos(m, "visualizaciones", 300), "formatos", ANCHO, izq=300)
     exportar(FIG.reparto_redes(m, 200), "reparto", ANCHO, izq=120)
-    exportar(FIG.edad(m, 300), "edad", MEDIO, izq=55)
-    exportar(FIG.sexo(m, 260), "sexo", MEDIO)
-    exportar(FIG.fb_netos(m, 215), "fb_netos", MEDIO)
-    exportar(FIG.serie_mensual(m, "IG", "seguidores_nuevos", 215), "ig_nuevos", MEDIO)
+    exportar(FIG.edad(m, 265), "edad", MEDIO, izq=55)
+    exportar(FIG.sexo(m, 235), "sexo", MEDIO)
+    exportar(FIG.fb_netos(m, 195), "fb_netos", MEDIO)
+    exportar(FIG.serie_mensual(m, "IG", "seguidores_nuevos", 195), "ig_nuevos", MEDIO)
 
     # ── publicaciones más vistas del año que tienen captura de Meta en informe/capturas/AAAA-MM-DD.png
     crt = c["cr"].set_index("fecha")
     with open(BUILD / "destacadas.tex", "w", encoding="utf-8") as f:
         f.write("% Generado por informe/generar.py. No editar a mano.\n")
+        sin_ficha = []
         for pos, (_, p_) in enumerate(top.iterrows(), start=1):
             png = AQUI / "capturas" / f"{p_['fecha']:%Y-%m-%d}.png"
-            if pos == 1 or not png.exists():      # la primera ya tiene su bloque en informe.tex
+            if pos == 1:                          # la primera ya tiene su bloque en informe.tex
+                continue
+            if not png.exists():
+                quien = f", colaboración de @{p_['cuenta']}" if p_["autoria"] == "Colaboración" else ""
+                titulo = re.sub(r"[^\w\s.,:;!?¡¿()«»'-]", "", p_["titulo"]).strip()
+                titulo = titulo if len(titulo) <= 45 else titulo[:44].rstrip() + "…"
+                sin_ficha.append(f"la {pos}.ª («{tex(titulo)}»{tex(quien)})")
                 continue
             shutil.copy(png, BUILD / png.name)
             cifras = [(fmt_n(p_["visualizaciones"]), "visualizaciones")]
@@ -256,6 +263,9 @@ def main():
             for num, txt in cifras:
                 f.write(f"\\cifra{{{num}}}{{{tex(txt)}}}\n")
             f.write("\\end{minipage}\n\n")
+        if sin_ficha:
+            lista = sin_ficha[0] if len(sin_ficha) == 1 else ", ".join(sin_ficha[:-1]) + " y " + sin_ficha[-1]
+            f.write(f"\\begin{{nota}}Solo tienen ficha las publicaciones con captura de Meta: {lista} no la tienen.\\end{{nota}}\n")
 
     # ── compilar
     shutil.copy(AQUI / "informe.tex", BUILD / "informe.tex")

@@ -161,6 +161,9 @@ class Modelo:
     def top(self, n=5, col="visualizaciones"):
         t = self.muro.dropna(subset=[col]).nlargest(n, col).copy()
         t["Red"] = t["cruzada"].map({"sí": "Instagram + Facebook"}).fillna(t["red_medida"].map(RED_N))
+        # Las colaboraciones son publicaciones de otra cuenta en las que participa EAJ-PNV Muskiz: se indica de quién son.
+        colab = t["autoria"] == "Colaboración"
+        t.loc[colab, "Red"] = t.loc[colab, "Red"] + " (colab. @" + t.loc[colab, "cuenta"] + ")"
         return t
 
     # ── audiencia
@@ -221,5 +224,6 @@ def indicadores_publicacion(m, mes):
                       "alcance_medio": (alc / len(con)) if len(con) else None,
                       "interacciones": float(x["interacciones"].sum()) if len(x) else 0.0,
                       "engagement": (con["interacciones"].sum() / alc) if alc else None,
-                      "por_semana": len(x) / (pd.Period(mes).days_in_month / 7)}
+                      "por_semana": len(x) / (pd.Period(mes).days_in_month / 7),
+                      "propias_por_semana": int((x["autoria"] == "Propia").sum()) / (pd.Period(mes).days_in_month / 7)}
     return filas
